@@ -1,0 +1,45 @@
+# Trening YOLO26m (Ultralytics) w Google Colab: augmentacje dopasowane do najlepszego CSRNet (geom_scale).
+# Para colab_yolo26m_default / colab_yolo26m_geom różni się WYŁĄCZNIE sekcją augmentation (i run_name).
+# Cel: sprawdzić, czy wynik porównania CSRNet vs YOLO zależy od tego, jakie augmentacje dostał detektor.
+# Uzasadnienie i źródła: docs/yolo_wybor.md.
+# Uruchamiany z notebooks/colab_train_yolo.ipynb (CONFIG = "configs/colab_yolo26m_geom.yaml").
+
+run_name: yolo26m_geom
+seed: 42
+model: yolo26m.pt            # wagi wstępnie wytrenowane na COCO (Ultralytics pobiera je w Colabie)
+
+data_zip: /content/data/gwhd_2021.zip
+yolo_data_dir: /content/yolo_data   # wynik prepare_yolo.py (lokalny dysk Colaba)
+output_dir: /content/drive/MyDrive/counting-crops/outputs
+
+# Trening
+imgsz: 1024                  # natywna rozdzielczość GWHD 2021 (bez zmniejszania małych kłosów)
+epochs: 80
+patience: 15                 # wczesne zatrzymanie po 15 epokach bez poprawy fitness na walidacji
+batch: 8                     # przy "CUDA out of memory" zmień na 4 PRZED startem treningu
+workers: 2                   # Colab ma 2 rdzenie CPU
+optimizer: auto              # Ultralytics wybiera AdamW albo MuSGD zależnie od liczby iteracji
+cos_lr: true                 # harmonogram cosinusowy (jak w najlepszym wariancie CSRNet)
+deterministic: true
+max_det: 1000                # najgęstsze obrazy GWHD mają ponad 150 kłosów; domyślne 300 to za mało z zapasem
+cache: false                 # 3657 obrazów 1024x1024 nie mieści się w RAM Colaba
+
+# Augmentacje odpowiadające profilowi geom_scale z CSRNet (src/dataset.py):
+# tylko geometria (skala, odbicia), bez zmian kolorów i bez mosaic.
+# Obrót o 90° nie ma odpowiednika w Ultralytics; odbicie poziome + pionowe dają 4 z 8 orientacji
+# (w tym obrót o 180°), a zdjęcia GWHD są robione z góry, więc każda orientacja jest realistyczna.
+augmentation:
+  hsv_h: 0.0
+  hsv_s: 0.0
+  hsv_v: 0.0
+  degrees: 0.0
+  translate: 0.1             # jak w wariancie domyślnym (odpowiednik losowego położenia wycinka w CSRNet)
+  scale: 0.4                 # skala x0,6-1,4, jak geom_scale
+  shear: 0.0
+  perspective: 0.0
+  flipud: 0.5                # odbicie pionowe
+  fliplr: 0.5                # odbicie poziome
+  mosaic: 0.0
+  mixup: 0.0
+  cutmix: 0.0
+  close_mosaic: 0

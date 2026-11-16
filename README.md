@@ -12,12 +12,17 @@ Counting-crops/
 │   ├── utils.py      # seed, metryki MAE/RMSE, checkpointy
 │   ├── density.py    # ramki -> punkty -> mapy gęstości
 │   ├── dataset.py    # Dataset PyTorch: CSV i obrazy z archiwum ZIP GWHD 2021
-│   └── model.py      # CSRNet
+│   ├── model.py      # CSRNet
+│   └── yolo_utils.py # YOLO: format etykiet, liczenie kłosów z detekcji przy progu pewności
 ├── configs/          # parametry eksperymentów (YAML)
 ├── train.py          # trening z checkpointami i wznawianiem
 ├── evaluate.py       # MAE/RMSE łącznie, per domena i per grupa liczby kłosów
 ├── make_figures.py   # rysunki do pracy (PDF + PNG) w outputs/figures/
 ├── summarize_runs.py # zestawienie treningów: najlepsze val MAE i średnia z 5 ostatnich ewaluacji
+├── prepare_yolo.py   # GWHD 2021 z ZIP-a -> format YOLO (te same adnotacje co CSRNet)
+├── train_yolo.py     # trening YOLO (Ultralytics) z wznawianiem
+├── evaluate_yolo.py  # YOLO: MAE/RMSE liczby kłosów (jak evaluate.py) i osobno mAP
+├── docs/             # opis danych (dane_gwhd.md), wybór YOLO i augmentacji ze źródłami (yolo_wybor.md)
 ├── notebooks/        # nauka, eksploracja, testy
 ├── data/             # dane lokalne - NIE trafiają do Gita
 │   └── raw/zenodo/gwhd_2021.zip
@@ -136,3 +141,25 @@ ustaw GPU i uruchom wszystko. Notebook pobiera kod z GitHuba, archiwum z Zenodo 
 a wyniki zapisuje do `MyDrive/counting-crops/outputs/`.
 Po rozłączeniu sesji wystarczy uruchomić wszystko ponownie - trening wznowi się od `last.pt`.
 Konfiguracje dla Colaba: `configs/colab_*.yaml`.
+
+## YOLO (Google Colab)
+
+Otwórz `notebooks/colab_train_yolo.ipynb` w Colabie, wybierz `CONFIG` i uruchom wszystko.
+Notebook doinstalowuje `ultralytics` (wersja zapisuje się do `outputs/<run>/versions.txt`),
+przygotowuje zbiór YOLO (`prepare_yolo.py`), trenuje (`train_yolo.py`, wznawianie od `weights/last.pt`)
+i ocenia `best.pt` na walidacji (`evaluate_yolo.py`).
+
+Konfiguracje (różnią się tylko augmentacjami): `configs/colab_yolo26m_default.yaml` (domyślne augmentacje
+Ultralytics) i `configs/colab_yolo26m_geom.yaml` (augmentacje jak w najlepszym CSRNet).
+Uzasadnienie wyboru modelu i ustawień ze źródłami: `docs/yolo_wybor.md`.
+
+Liczba kłosów z YOLO = liczba detekcji z pewnością >= próg; próg wybierany na walidacji
+(najmniejsze MAE), a dla testu brany z walidacji:
+
+```powershell
+python evaluate_yolo.py --weights outputs/<run>/weights/best.pt                    # walidacja (wybór progu)
+python evaluate_yolo.py --weights outputs/<run>/weights/best.pt --split test --allow-test `
+    --threshold-from outputs/<run>/eval_validation/conf_threshold.json             # tylko końcowa ocena
+```
+
+Lokalnie `evaluate_yolo.py` wymaga biblioteki `ultralytics` w `.venv` (w Colabie instaluje ją notebook).
