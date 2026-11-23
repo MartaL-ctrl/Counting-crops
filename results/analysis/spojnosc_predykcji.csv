@@ -1,0 +1,17 @@
+split,run,wiersze,obrazy_w_podziale,nazwy_unikalne,kolejnosc_jak_csv,te_same_obrazy,true_count_zgodny,domena_zgodna,error_poprawny,grupa_zgodna,brak_NaN
+validation,csrnet_crop_only,1476,1476,True,True,True,True,True,True,True,True
+validation,csrnet_crop_only_seed43,1476,1476,True,True,True,True,True,True,True,True
+validation,csrnet_crop_only_seed44,1476,1476,True,True,True,True,True,True,True,True
+validation,csrnet_geom_scale_cosine,1476,1476,True,True,True,True,True,True,True,True
+validation,csrnet_geom_scale_cosine_seed43,1476,1476,True,True,True,True,True,True,True,True
+validation,csrnet_geom_scale_cosine_seed44,1476,1476,True,True,True,True,True,True,True,True
+validation,yolo26m_default,1476,1476,True,True,True,True,True,True,True,True
+validation,yolo26m_geom,1476,1476,True,True,True,True,True,True,True,True
+test,csrnet_crop_only,1382,1382,True,True,True,True,True,True,True,True
+test,csrnet_crop_only_seed43,1382,1382,True,True,True,True,True,True,True,True
+test,csrnet_crop_only_seed44,1382,1382,True,True,True,True,True,True,True,True
+test,csrnet_geom_scale_cosine,1382,1382,True,True,True,True,True,True,True,True
+test,csrnet_geom_scale_cosine_seed43,1382,1382,True,True,True,True,True,True,True,True
+test,csrnet_geom_scale_cosine_seed44,1382,1382,True,True,True,True,True,True,True,True
+test,yolo26m_default,1382,1382,True,True,True,True,True,True,True,True
+test,yolo26m_geom,1382,1382,True,True,True,True,True,True,True,True

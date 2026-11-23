@@ -126,9 +126,11 @@ def main() -> None:
         write_csv(out_dir / "threshold_sweep.csv", sweep, ["threshold", "mae", "rmse", "mean_error"])
         threshold, source = best_threshold(sweep), "najmniejsze MAE na zbiorze walidacyjnym (siatka 0,05-0,95)"
     ref = counts_at_threshold(conf, 0.25) - true  # dla porównania: domyślny próg predykcji Ultralytics
+    pargs = model.predictor.args  # faktycznie użyte ustawienia predykcji (także domyślne wartości Ultralytics)
     (out_dir / "conf_threshold.json").write_text(json.dumps({
         "threshold": threshold, "source": source, "split": args.split, "weights": str(weights), "imgsz": imgsz,
-        "iou": args.iou, "max_det": args.max_det, "mae_at_0.25": float(np.abs(ref).mean()),
+        "iou": pargs.iou, "nms": pargs.nms, "head_end2end": bool(getattr(model.predictor.model, "end2end", False)),
+        "max_det": args.max_det, "mae_at_0.25": float(np.abs(ref).mean()),
     }, indent=2, ensure_ascii=False), encoding="utf-8")
     print(f"Próg pewności: {threshold:.2f} ({source})")
 

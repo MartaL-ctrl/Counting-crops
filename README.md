@@ -22,8 +22,11 @@ Counting-crops/
 ├── prepare_yolo.py   # GWHD 2021 z ZIP-a -> format YOLO (te same adnotacje co CSRNet)
 ├── train_yolo.py     # trening YOLO (Ultralytics) z wznawianiem
 ├── evaluate_yolo.py  # YOLO: MAE/RMSE liczby kłosów (jak evaluate.py) i osobno mAP
-├── docs/             # opis danych (dane_gwhd.md), wybór YOLO i augmentacji ze źródłami (yolo_wybor.md)
+├── docs/             # opis danych, wybór YOLO, raport z eksperymentów, dziennik projektu (dziennik.md)
 ├── notebooks/        # nauka, eksploracja, testy
+├── analysis/         # notebooki analiz wyników (czytają CSV z predykcjami, nie trenują)
+├── results/analysis/ # tabele CSV z analiz
+├── figures/          # rysunki z analiz (PDF do pracy, PNG do slajdów)
 ├── data/             # dane lokalne - NIE trafiają do Gita
 │   └── raw/zenodo/gwhd_2021.zip
 ├── outputs/          # wyniki treningów - NIE trafiają do Gita
