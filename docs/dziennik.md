@@ -79,3 +79,59 @@
 - Do uzupełnienia po treningu: sprzęt (GPU z `versions.txt`), czas, liczba epok (wczesne zatrzymanie),
   wynik walidacyjny (MAE, RMSE, mAP) i wybrany próg.
 - Odłożony pomysł: ocena YOLO bez NMS (`nms=False`), opis w notatkach z 23.11, wyżej.
+
+### 2026-11-23, cd.: krzywe uczenia CSRNet (czy niedotrenowany?)
+
+- Zrobione: `analysis/03_krzywe_uczenia_csrnet.ipynb`. MAE walidacyjne (co 2 epoki) i strata treningowa,
+  crop_only i geom_scale + cosine po 3 seedy; trend w oknach po 10 epok i nachylenie z epok 41–60.
+- Wynik:
+  - crop_only (stały lr): średnie MAE wal. w oknach 31–40 i 51–60 prawie równe (4,69 vs 4,64), duże skoki
+    między ocenami. Średnia seedów spada w 4 ostatnich ocenach (6,1 → 4,1), strata treningowa nadal maleje
+    (ok. −2% / 10 epok). Wynik niejednoznaczny: możliwe lekkie niedotrenowanie, schowane w szumie.
+  - geom_scale + cosine: powolny spadek do końca (4,01 → 3,65), ale lr w końcówce prawie zero, więc
+    wypłaszczenie (3,5–3,8) wymusza harmonogram. Z krzywych nie da się rozstrzygnąć, czy więcej epok pomoże.
+  - Zdanie do pracy: „Krzywe uczenia nie wskazują na wyraźne niedotrenowanie: po ok. 30 epokach błąd
+    walidacyjny zmienia się w granicach wahań między ocenami, a możliwy zysk z dłuższego treningu jest
+    rzędu dziesiątych części kłosa, mały wobec różnicy między walidacją (ok. 3–4) a testem (ok. 15–18)”.
+- Pliki: `figures/krzywe_uczenia_csrnet.{pdf,png}`, `results/analysis/krzywe_uczenia_trend.csv`.
+- Decyzja na piątek (do potwierdzenia):
+  - priorytet GPU: ziarna YOLO;
+  - jeśli „poprawiony” CSRNet, to jeden czysty eksperyment: geom_scale + cosine na 120 epok
+    (jedyna zmiana: liczba epok, harmonogram cosinusowy rozciągnięty na 120), wybór tylko na walidacji;
+  - większy wycinek odpada, bo crop384 nie pomógł na walidacji (3,94 vs 3,77).
+  - Uwaga: walidacja źle przewidziała kolejność wariantów na teście, więc nawet lepszy wynik walidacyjny
+    nie gwarantuje poprawy na teście.
+
+### 2026-11-23, cd.: czy walidację da się „naprawić”? (notatka do Dyskusji)
+
+- Sprawdzone (na gotowych predykcjach): czy inne miary walidacyjne przewidziałyby kolejność wariantów
+  CSRNet na teście (test: crop_only 15,26 < geom_scale + cosine 17,65).
+  - MAE zbalansowane po grupach (średnia z 3 grup): wal. 12,62 vs 6,14, czyli **nadal wskazuje geom** (źle);
+  - MAE uśrednione po domenach: wal. 8,55 vs 4,97, czyli **nadal geom** (źle);
+  - średni błąd względny na obraz (rMAE): wal. 14,5% vs 15,3%, czyli wskazuje crop_only, zgodnie z testem.
+    **Tej miary nie wolno teraz przyjąć jako reguły wyboru**, bo znaleziona po obejrzeniu testu
+    (wybór pod test = przeciek). Można ją najwyżej wspomnieć w Dyskusji jako obserwację.
+- Wniosek: dla tego testu kolejności nie da się już uczciwie „naprawić”. Przyczyna: walidacja i test to inne
+  kontynenty, a walidacja ma inny rozkład liczby kłosów (78% ≤34 vs 38% >54 w teście) i większe kłosy
+  (mediana ramki 88 vs 48 px). To znany problem wyboru modelu przy przesunięciu domen; w Dyskusji podać
+  źródło (np. Gulrajani i Lopez-Paz, „In Search of Lost Domain Generalization”, ICLR 2021, **do sprawdzenia**).
+- Na przyszłość (tylko dla nowych modeli, regułę zapisać przed treningiem): walidacja z domen wyłączonych
+  ze zbioru uczącego (leave-domain-out). Wymaga jednak nowych treningów i zmienia zbiór uczący, więc
+  nowe modele nie byłyby wprost porównywalne z obecnymi.
+
+### 2026-11-23, cd.: konfiguracja CSRNet na 120 epok (reguła przed treningiem)
+
+- Zrobione: `configs/colab_csrnet_geom_scale_cosine_ep120.yaml`. Różni się od `colab_csrnet_geom_scale_cosine.yaml`
+  wyłącznie polami `epochs: 120` i `run_name` (sprawdzone porównaniem plików). Seed 42; harmonogram
+  cosinusowy rozciągnięty na 120 epok; ocena walidacyjna co 2 epoki (60 ocen).
+- Hipoteza: geom_scale + cosine po 60 epokach był niedotrenowany (notebook 03 nie rozstrzyga).
+- **Reguła decyzji (zapisana przed treningiem, tylko walidacja)**, odniesienie: geom_scale + cosine 60 epok,
+  3 seedy: najlepsze val MAE 3,28 ± 0,05, średnia z 5 ostatnich ocen 3,65 ± 0,05.
+  - „Dłuższy trening pomógł”, jeśli **oba**: najlepsze val MAE < 3,18 **i** średnia z 5 ostatnich ocen < 3,55
+    (czyli poniżej średniej o więcej niż 2 odchylenia między seedami). Wtedy wariant 120 epok staje się
+    głównym CSRNet (i ewentualnie dostaje dodatkowe ziarna).
+  - W przeciwnym razie: „brak dowodu na niedotrenowanie”. Główny CSRNet zostaje bez zmian, a wynik opisuję
+    w pracy jako eksperyment.
+  - Ocena na teście: raz, po podjęciu decyzji, niezależnie od wyniku (do raportu); wynik testu nie zmienia decyzji.
+- Czas: na T4 ok. 13 h (2× dłużej niż 60 epok), więc kilka sesji Colaba, wznawianie od `last.pt`.
+  Uruchomić po zakończeniu `yolo26m_geom_seed43`.
