@@ -1,0 +1,27 @@
+# Krótki test kary za liczbę (32 obrazy, 10 epok): czy strata maleje i nie ma NaN. To NIE jest eksperyment do pracy.
+# Różni się od colab_smoke.yaml polami run_name i count_loss_weight (0,1 = większa z testowanych wartości lambda).
+# PLGrid: sbatch -J test_countloss --time=01:00:00 slurm/train.sh configs/colab_smoke_countloss.yaml
+
+run_name: colab_smoke_countloss
+count_loss_weight: 0.1
+seed: 42
+
+data_zip: /content/data/gwhd_2021.zip
+output_dir: /content/drive/MyDrive/counting-crops/outputs
+
+sigma: 10.0
+downsample: 8
+density_scale: 100.0
+
+crop_size: 256
+augmentation: crop_only  # crop_only | thesis_aug (src/dataset.py: AUGMENTATION_PROFILES); tylko train
+n_train: 32
+n_val: 16
+eval_train: true
+
+epochs: 10
+eval_every: 5
+batch_size: 4
+lr: 1.0e-5
+weight_decay: 0.0
+num_workers: 2       # Colab (Linux) obsługuje procesy robocze bez kopiowania danych

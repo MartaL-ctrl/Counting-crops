@@ -441,3 +441,17 @@ Pozostałe treningi z serii „jedna zmiana naraz” (tylko walidacja, seed 42):
   to tercyle zbioru uczącego, więc w treningu są już równoliczne (1236 / 1215 / 1206), a ważenie po nich nic
   by nie zmieniło. Niezbalansowana jest walidacja, nie trening. Rzadkie są dopiero obrazy > 80 kłosów
   (171 z 3657). Ewentualny wariant: ważenie w przedziałach co 20 kłosów (decyzja do podjęcia).
+
+### 2026-11-28: plan sob. blok A: analiza 120 epok i decyzja (domknięcie)
+
+- Krzywe: `figures/krzywe_uczenia_csrnet_ep120.{pdf,png}` (MAE wal. 120 epok vs średnia 3 seedów 60 epok,
+  oraz harmonogram lr). Tabela: `results/analysis/tabela_ep60_vs_ep120.csv` (notebook 03).
+- 120 epok (seed 42) vs 60 epok (średnia 3 seedów): najlepsza epoka 84 vs 40–48; MAE 2,93 vs 3,28;
+  RMSE 5,17 vs 5,50; ≤34: 2,30 vs 2,68; 35–54: 4,06 vs 4,22; >54: 10,83 vs 11,51; średnia 5 ostatnich 3,17 vs 3,65.
+  Odchylenie MAE między seedami 60 epok: 0,05.
+- Decyzja (reguła z 23.11, sprawdzona w notebooku): **120 epok wygrywa**, bo poprawa 0,35 MAE to ok. 7 odchyleń
+  między seedami. Kolejne ziarna (43, 44) już w kolejce na PLGrid (zadania 3591998, 3591999).
+- Ocena testowa 120 epok (seed 42): do uruchomienia przeze mnie, jednorazowo (komenda w czacie).
+- Uzupełnione 28.11: krótki test przed pełnymi zadaniami: `configs/colab_smoke_countloss.yaml` (32 obrazy, 10 epok,
+  λ = 0,1; różni się od `colab_smoke.yaml` tylko `run_name` i `count_loss_weight`). Sprawdzić w logu, czy strata
+  (kolumna `loss`) maleje i nie ma NaN, porównując z `colab_smoke` (λ = 0) z testu z 28.11.
