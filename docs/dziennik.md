@@ -367,3 +367,25 @@ Pozostałe treningi z serii „jedna zmiana naraz” (tylko walidacja, seed 42):
 - Szacunek czasu: na T4 13,2 h. Na Athenie konfiguracja ma nadal `num_workers: 2` (jak w Colabie, żeby nie
   zmieniać treningu), a wczytywanie danych i ocena walidacyjna idą na CPU, więc przyspieszenie może być
   niewielkie. Limit zadania 24 h; po przekroczeniu wystarczy wysłać to samo polecenie, trening się wznowi.
+
+### 2026-11-28: inne generacje YOLO (YOLOv8m, YOLO11m), reguła przed startem
+
+- Cel (sugestia promotora): czy przewaga detekcji nad CSRNet nie wynika tylko z nowej architektury (YOLO26, 2026)
+  i która generacja YOLO najlepiej radzi sobie z wieloma małymi obiektami.
+- Zrobione: `configs/colab_yolov8m_{default,geom}.yaml` i `configs/colab_yolo11m_{default,geom}.yaml`.
+  Każda różni się od odpowiedniej konfiguracji YOLO26m wyłącznie polami `model` i `run_name`
+  (sprawdzone porównaniem plików): te same dane, augmentacje, imgsz 1024, 80 epok / patience 15, seed 42.
+- Modele (liczba parametrów policzona z plików architektury Ultralytics 8.4.215, wersja COCO, 80 klas):
+  YOLOv8m (2023) 25,9 M; YOLO11m (2024) 20,1 M; YOLO26m (2026) 21,9 M (z obiema głowicami, wersja treningowa).
+  Wszystkie trzy to detektory jednoetapowe bez kotwic (anchor-free), wstępnie trenowane na COCO.
+- **Reguła (przed startem):**
+  - każdy trening: `best.pt` według fitness Ultralytics na walidacji, próg pewności dobierany na walidacji
+    (jak YOLO26);
+  - na start po 1 ziarnie (seed 42), więc porównanie generacji ma charakter wstępny; różnice mniejsze
+    niż rozrzut między ziarnami YOLO26 (szacunek z seedów 42/43 geom) traktuję jako nierozstrzygnięte;
+  - główna metryka porównania: MAE łącznie i w grupie > 54 kłosów, osobno mAP;
+  - test: jedna ocena po zakończeniu treningów, niezależnie od wyniku; wynik testu nie zmienia głównego
+    modelu YOLO (YOLO26m default, ustalony wcześniej).
+- Faster R-CNN: tylko jeśli zostanie dużo czasu GPU (inny kod, torchvision).
+- Uwaga techniczna: wagi `yolov8m.pt` / `yolo11m.pt` pobierze sam pierwszy trening na węźle obliczeniowym
+  (węzły mają dostęp do internetu, bo instalacja pip działała).
