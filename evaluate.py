@@ -73,9 +73,11 @@ def summarize(rows: list[dict], scope: str, key: str | None, order: list[str] | 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--checkpoint", required=True, help="np. outputs/<run>/best.pt")
-    parser.add_argument("--split", choices=["validation", "test"], default="validation")
+    parser.add_argument("--split", choices=["validation", "test", "known_test"], default="validation",
+                        help="known_test = test znanych pól (część zbioru uczącego z --indices-file)")
     parser.add_argument("--allow-test", action="store_true", help="wymagane dla --split test")
     parser.add_argument("--subset", help="subsets.json z treningu: tylko obrazy użyte w walidacji")
+    parser.add_argument("--indices-file", help="dla known_test: plik podziału, np. splits/known_fields_seed42.json")
     parser.add_argument("--n-groups", type=int, default=3, help="liczba grup liczby kłosów (domyślnie tercyle)")
     parser.add_argument("--data-zip", help="archiwum GWHD 2021 (domyślnie data_zip z konfiguracji w checkpoincie)")
     parser.add_argument("--out", help="katalog wyników (domyślnie <katalog checkpointu>/eval_<split>)")
@@ -85,6 +87,8 @@ def main() -> None:
         parser.error("zbiór testowy tylko do końcowej oceny - dodaj --allow-test, jeśli to ten moment")
     if args.subset and args.split != "validation":
         parser.error("--subset dotyczy tylko zbioru walidacyjnego")
+    if (args.split == "known_test") != bool(args.indices_file):
+        parser.error("--split known_test wymaga --indices-file (i odwrotnie)")
 
     ckpt_path = resolve(args.checkpoint)
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
@@ -96,15 +100,24 @@ def main() -> None:
         print("data_zip z checkpointu niedostępny - używam", data_zip)
     scale = float(cfg["density_scale"])
     out_dir = resolve(args.out) if args.out else ckpt_path.parent / f"eval_{args.split}"
-    out_dir.mkdir(parents=True, exist_ok=True)
 
     indices = None
     if args.subset:
         indices = json.loads(resolve(args.subset).read_text())["validation"]
-    dataset = GWHDDensityDataset(data_zip, args.split, sigma=cfg["sigma"], crop_size=None,
+    data_split = args.split
+    if args.split == "known_test":  # obrazy ze zbioru uczącego, których model nie widział w treningu
+        indices = json.loads(resolve(args.indices_file).read_text(encoding="utf-8"))["known_test"]
+        train_used = cfg.get("train_indices_file")
+        if not train_used:
+            parser.error("ten model był trenowany na całym zbiorze uczącym - known_test nie ma dla niego sensu")
+        if set(indices) & set(json.loads(resolve(train_used).read_text(encoding="utf-8"))["train"]):
+            parser.error("obrazy known_test były w treningu tego modelu (inny plik podziału?)")
+        data_split = "train"
+    dataset = GWHDDensityDataset(data_zip, data_split, sigma=cfg["sigma"], crop_size=None,
                                  downsample=cfg["downsample"], indices=indices, kernel=cfg.get("kernel", "fixed"),
                                  box_sigma_factor=cfg.get("box_sigma_factor", 0.25))
 
+    out_dir.mkdir(parents=True, exist_ok=True)  # dopiero po sprawdzeniach argumentów
     model = CSRNet(pretrained=False).to(device)  # wagi i tak z checkpointu - bez pobierania VGG16
     model.load_state_dict(ckpt["model"])
 

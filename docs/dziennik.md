@@ -389,3 +389,32 @@ Pozostałe treningi z serii „jedna zmiana naraz” (tylko walidacja, seed 42):
 - Faster R-CNN: tylko jeśli zostanie dużo czasu GPU (inny kod, torchvision).
 - Uwaga techniczna: wagi `yolov8m.pt` / `yolo11m.pt` pobierze sam pierwszy trening na węźle obliczeniowym
   (węzły mają dostęp do internetu, bo instalacja pip działała).
+
+### 2026-11-28: test generalizacji „znane vs nowe pola” (przygotowanie i reguła przed startem)
+
+- Cel: czy CSRNet traci przy przejściu na nowe pola więcej niż YOLO (wyjaśniałoby to, czemu w CSNet,
+  na losowym podziale, wygrywa CSRNet, a u mnie, na nowych polach, YOLO).
+- Podział: `make_split_known_fields.py` → `splits/known_fields_seed42.json`. Zbiór uczący (3657) losowo,
+  osobno w każdej z 18 domen: **2926 do treningu, 731 do testu znanych pól** (ok. 20% każdej domeny), seed 42.
+  Kontrola duplikatów (SHA-256 bajtów): brak identycznych obrazów w zbiorze uczącym. Walidacja i test
+  oficjalne nie biorą udziału, więc domeny testowe nie trafiają do treningu.
+  - Ograniczenie: obrazy GWHD to wycinki 1024 × 1024 z większych zdjęć, więc sąsiednie wycinki z jednego
+    zdjęcia mogą trafić do obu części. Test znanych pól jest przez to „łatwiejszy”, ale nadal dotyczy tych
+    samych sesji pomiarowych, czyli o to chodzi w in-domain.
+- Kod:
+  - `train.py` i `train_yolo.py`: klucz `train_indices_file` w konfiguracji (trening na podzbiorze);
+  - `evaluate.py` i `evaluate_yolo.py`: `--split known_test --indices-file ...`, z blokadą, gdy obrazy
+    były w treningu modelu albo model trenowano na całości;
+  - `slurm/train.sh`: po walidacji automatycznie ocena na teście znanych pól.
+- Konfiguracje (różnią się od wariantów głównych wyłącznie `run_name` i `train_indices_file`):
+  `configs/colab_csrnet_geom_scale_cosine_ep120_known80.yaml` (główny CSRNet: geom_scale + cosine, 120 epok),
+  `configs/colab_yolo26m_default_known80.yaml` (główny YOLO: YOLO26m default).
+- **Reguła (przed startem):**
+  - wybór epoki (CSRNet: najlepsze val MAE; YOLO: fitness) i progu pewności YOLO na oficjalnej walidacji,
+    jak dotychczas;
+  - ocena tych samych modeli na: (a) teście znanych pól (731 obrazów), (b) oficjalnym teście (1382, nowe pola),
+    jednorazowo, po zakończeniu obu treningów, niezależnie od wyniku;
+  - główna miara: **rMAE = MAE / średnia prawdziwa liczba kłosów** w danym zbiorze, oraz MAE w grupach
+    ≤34 / 35–54 / >54 (rozkład liczby kłosów obu zbiorów jest inny);
+  - wynik: tabela 2 × 2 (CSRNet / YOLO × znane / nowe pola) i wzrost rMAE przy przejściu ze znanych na nowe;
+  - 1 ziarno na metodę; przy wolnym GPU 3 ziarna (wtedy średnia ± odchylenie).

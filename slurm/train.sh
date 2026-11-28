@@ -87,4 +87,16 @@ else
     python -u train.py --config "$RT" $RESUME
     python -u evaluate.py --checkpoint "$RUN_DIR/best.pt" --data-zip "$DATA_ZIP"
 fi
+# eksperyment „znane vs nowe pola”: dodatkowo test znanych pól (20% domen uczących, których model nie widział).
+# To NIE jest oficjalny test - oficjalny test uruchamiamy ręcznie, raz, po zakończeniu treningów.
+SPLIT_FILE=$(python -c "import yaml,sys; print(yaml.safe_load(open(sys.argv[1])).get('train_indices_file') or '')" "$RT")
+if [ -n "$SPLIT_FILE" ]; then
+    if grep -q "^yolo_data_dir:" "$RT"; then
+        python -u evaluate_yolo.py --weights "$RUN_DIR/weights/best.pt" --data-zip "$DATA_ZIP" --split known_test \
+            --indices-file "$SPLIT_FILE" --threshold-from "$RUN_DIR/eval_validation/conf_threshold.json"
+    else
+        python -u evaluate.py --checkpoint "$RUN_DIR/best.pt" --data-zip "$DATA_ZIP" --split known_test \
+            --indices-file "$SPLIT_FILE"
+    fi
+fi
 echo "=== $(date '+%F %T') | koniec | wyniki: $RUN_DIR"

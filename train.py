@@ -129,7 +129,12 @@ def main() -> None:
     # --- dane ---
     data_zip = resolve(cfg["data_zip"])
     rng = np.random.default_rng(cfg["seed"])
-    train_idx = pick_indices(len(load_split(data_zip, "train")), cfg["n_train"], rng)
+    if cfg.get("train_indices_file"):
+        # podział ze stałego pliku (np. splits/known_fields_seed42.json: 80% zbioru uczącego, eksperyment
+        # „znane vs nowe pola”); bez tego klucza - dotychczasowe zachowanie
+        train_idx = json.loads(resolve(cfg["train_indices_file"]).read_text(encoding="utf-8"))["train"]
+    else:
+        train_idx = pick_indices(len(load_split(data_zip, "train")), cfg["n_train"], rng)
     val_idx = pick_indices(len(load_split(data_zip, "validation")), cfg["n_val"], rng)
     (out_dir / "subsets.json").write_text(json.dumps({"train": train_idx, "validation": val_idx}))
 

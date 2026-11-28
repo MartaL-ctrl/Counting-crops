@@ -72,7 +72,9 @@ def predict_confidences(model, zip_path: Path, image_names: list[str], imgsz: in
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--weights", required=True, help="np. outputs/<run>/weights/best.pt")
-    parser.add_argument("--split", choices=["validation", "test"], default="validation")
+    parser.add_argument("--split", choices=["validation", "test", "known_test"], default="validation",
+                        help="known_test = test znanych pól (część zbioru uczącego z --indices-file)")
+    parser.add_argument("--indices-file", help="dla known_test: plik podziału, np. splits/known_fields_seed42.json")
     parser.add_argument("--allow-test", action="store_true", help="wymagane dla --split test")
     parser.add_argument("--data-zip", help=f"archiwum GWHD 2021 (domyślnie /content/data/... albo {LOCAL_DATA_ZIP})")
     parser.add_argument("--conf", type=float, help="stały próg pewności (zamiast wyboru na walidacji)")
@@ -88,8 +90,12 @@ def main() -> None:
 
     if args.split == "test" and not args.allow_test:
         parser.error("zbiór testowy tylko do końcowej oceny - dodaj --allow-test, jeśli to ten moment")
-    if args.split == "test" and args.conf is None and not args.threshold_from:
-        parser.error("dla testu podaj próg z walidacji: --threshold-from .../eval_validation/conf_threshold.json")
+    if args.split in ("test", "known_test") and args.conf is None and not args.threshold_from:
+        parser.error("podaj próg z walidacji: --threshold-from .../eval_validation/conf_threshold.json")
+    if (args.split == "known_test") != bool(args.indices_file):
+        parser.error("--split known_test wymaga --indices-file (i odwrotnie)")
+    if args.split == "known_test" and args.map_data:
+        parser.error("mAP dla known_test nie jest liczone (tylko liczba kłosów) - pomiń --map-data")
 
     from ultralytics import YOLO
 
@@ -99,13 +105,24 @@ def main() -> None:
         data_zip = resolve(LOCAL_DATA_ZIP)
     run_dir = weights.parent.parent if weights.parent.name == "weights" else weights.parent
     out_dir = resolve(args.out) if args.out else run_dir / f"eval_{args.split}"
-    out_dir.mkdir(parents=True, exist_ok=True)
 
     model = YOLO(str(weights))
     train_args = (getattr(model, "ckpt", None) or {}).get("train_args", {})
     imgsz = args.imgsz or int(train_args.get("imgsz", IMAGE_SIZE))
 
-    df = load_split(data_zip, args.split)
+    if args.split == "known_test":  # obrazy ze zbioru uczącego, których model nie widział w treningu
+        split_file = json.loads(resolve(args.indices_file).read_text(encoding="utf-8"))
+        cfg_path = run_dir / "config.yaml"
+        import yaml
+        train_used = yaml.safe_load(cfg_path.read_text(encoding="utf-8")).get("train_indices_file") if cfg_path.exists() else None
+        if not train_used:
+            parser.error("ten model był trenowany na całym zbiorze uczącym (brak train_indices_file w config.yaml)")
+        if set(split_file["known_test"]) & set(json.loads(resolve(train_used).read_text(encoding="utf-8"))["train"]):
+            parser.error("obrazy known_test były w treningu tego modelu (inny plik podziału?)")
+        df = load_split(data_zip, "train").loc[split_file["known_test"]]
+    else:
+        df = load_split(data_zip, args.split)
+    out_dir.mkdir(parents=True, exist_ok=True)  # dopiero po sprawdzeniach argumentów
     edges = count_group_edges(data_zip, args.n_groups)
     labels = group_labels(edges)
     print(f"{args.split}: {len(df)} obrazów | imgsz {imgsz} | wagi: {weights}")
