@@ -143,19 +143,19 @@ Cel tygodnia: wszystkie pięć obietnic ze streszczenia referatu policzone na mo
     - Jak: sprawdź tylko, czy trening się skończył, czy są zapisane checkpointy (najlepszy i ostatni), historia walidacji i konfiguracja. Skopiuj je w bezpieczne miejsce. **Nie** uruchamiaj testu.
     - **Ty:** sprawdzasz pliki. **Czat:** nic, to 15 minut porządku.
 - [x] Kolejność na dziś: logowanie i środowisko → zadanie testowe → integracja → ziarna YOLO26 jako zadania na noc. Kod CSRNet zmieniasz dopiero jutro, dziś uruchamiasz tylko to, co nie wymaga zmian w kodzie.
-- [ ] Pierwsze logowanie i środowisko
+- [x] Pierwsze logowanie i środowisko
     - Jak: SSH na klaster, sprawdź nazwę grantu i partycji GPU, załóż środowisko (conda/venv) z tymi samymi wersjami bibliotek co w Colabie, skopiuj dane i kod.
     - Dokumentuj: nazwa klastra, grantu, wersje bibliotek, typ GPU. Do pracy potrzebne jest też podziękowanie dla PLGrid (sprawdź wymaganą formułę na stronie PLGrid).
     - Pojęcia: SSH, SLURM, zadanie wsadowe, partycja, grant obliczeniowy.
     - **Ty:** logujesz się i stawiasz środowisko.
     - **Czat:** napisze skrypt SLURM i pomoże przy błędach (wklej komunikat).
     - **Sprawdź się:** czym różni się węzeł logowania od węzła obliczeniowego? Dlaczego nie trenujesz na węźle logowania?
-- [ ] Zadanie testowe
+- [x] Zadanie testowe
     - Jak: krótki trening (np. 1 epoka na kilku obrazach) jako zadanie SLURM; sprawdź, czy logi i checkpoint zapisują się tam, gdzie trzeba.
     - **Ty:** wysyłasz zadanie i sprawdzasz jego wynik.
     - **Czat:** pomoże odczytać logi SLURM.
     - **Sprawdź się:** jak sprawdzisz status zadania i gdzie szukać jego wyjścia?
-- [ ] Integracja potoku z PLGrid
+- [x] Integracja potoku z PLGrid
     - Jak: (1) dane GWHD w katalogu grupy albo w scratchu (nie w katalogu domowym, który ma mały limit), ścieżki tylko w pliku YAML, nie w kodzie; (2) jeden uniwersalny skrypt SLURM, który przyjmuje plik konfiguracyjny (`sbatch train.sh configs/xxx.yaml`), z nazwą zadania i plikiem logów zawierającym nazwę konfiguracji; (3) wyniki każdego przebiegu w osobnym katalogu `outputs/<nazwa>_<ziarno>`; (4) sposób ściągania CSV i logów na laptopa (`scp`/`rsync`) do notebooków analizy; (5) commit kodu przed każdym zadaniem, hash zapisany w logu.
     - Dokumentuj: typ GPU, wersje bibliotek (`pip freeze > env_plgrid.txt`), ścieżki, przykładowe polecenie uruchomienia.
     - **Ty:** konfigurujesz środowisko i uruchamiasz.

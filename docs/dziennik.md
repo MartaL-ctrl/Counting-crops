@@ -1,3 +1,66 @@
+# Dziennik projektu
+
+Jeden wpis na dzień pracy, dopisywany na koniec dnia (ok. 5 minut). Najnowszy na dole.
+
+Szablon:
+
+```
+## RRRR-MM-DD (dzień)
+- Zrobione:
+- Wynik:
+- Pliki: (ścieżki, commit)
+- Decyzje i dlaczego:
+- Problemy / pytania:
+- Czas:
+```
+
+Gdzie co jest:
+- `analysis/`: notebooki analiz z numerem (`01_...ipynb`). Czytają tylko CSV z predykcjami i niczego nie trenują.
+- `results/analysis/`: tabele (CSV) wygenerowane przez notebooki.
+- `figures/`: rysunki z analiz (PDF do pracy, PNG do slajdów).
+- `outputs/`: checkpointy i wyniki treningów/ocen, tylko lokalnie i na Dysku Google (nie w Gicie).
+- `outputs/figures/`: wcześniejsze rysunki z `make_figures.py`.
+- Treningi na PLGrid: `docs/plgrid.md`.
+
+Liczby do pracy i na slajdy przepisuję tylko z wygenerowanych tabel.
+
+---
+
+## 2026-11-23 (pon): stan projektu na start planu
+
+(wpis odtworzony 28.11: początek pliku zginął przy zapisie z edytora)
+
+- Zrobione: założony dziennik i foldery `analysis/`, `results/analysis/`, `figures/`.
+- Stan projektu:
+  - Dane: GWHD 2021 z Zenodo (v1.0, MD5 `22b4b542c9ae7e056d7fcdeae9ecaed5`), lokalnie
+    `data/raw/zenodo/gwhd_2021.zip`. Oficjalny podział GWC 2021: train 3657, walidacja 1476, test 1382 obrazy.
+  - Opis danych: `docs/dane_gwhd.md`. Pełny raport z eksperymentów do 18.11: `docs/raport_eksperymenty.md`.
+  - Zbiór testowy został oceniony raz (ok. 18–22.11) dla CSRNet crop_only i geom_scale + cosine (po 3 seedy)
+    oraz YOLO default i geom; zestawienie: `outputs/test_summary.csv` (1382 obrazy w każdym modelu).
+
+### Modele (stan 23.11)
+
+Checkpoint: `outputs/<run>/best.pt` (CSRNet) albo `outputs/<run>/weights/best.pt` (YOLO); kopie na Dysku Google.
+Predykcje per obraz: `outputs/<run>/eval_<split>/predictions_<split>.csv`.
+
+| run | metoda / wariant | seed | commit treningu | val MAE | test MAE |
+|---|---|---|---|---|---|
+| csrnet_crop_only | CSRNet, sam wycinek 256 | 42 | 726529d | 3,77 | 14,96 |
+| csrnet_crop_only_seed43 | jw. | 43 | 96913aa | 3,99 | 15,60 |
+| csrnet_crop_only_seed44 | jw. | 44 | 96913aa | 3,80 | 15,23 |
+| csrnet_geom_scale_cosine | CSRNet, augm. skali + lr cosinusowy | 42 | 6913eda | 3,27 | 18,19 |
+| csrnet_geom_scale_cosine_seed43 | jw. | 43 | 96913aa | 3,23 | 17,51 |
+| csrnet_geom_scale_cosine_seed44 | jw. | 44 | 96913aa | 3,34 | 17,26 |
+| yolo26m_default | YOLO26m, augm. domyślne Ultralytics, próg 0,22 | 42 | 8a25257 | 2,68 | 9,71 |
+| yolo26m_geom | YOLO26m, augm. jak CSRNet, próg 0,19 | 42 | 8a25257 | 2,72 | 9,13 |
+
+Pozostałe treningi z serii „jedna zmiana naraz” (tylko walidacja, seed 42): `csrnet_thesis_aug` (726529d),
+`csrnet_cosine`, `csrnet_geom_scale`, `csrnet_box_kernel`, `csrnet_crop384` (212e166).
+
+- Wynik: na teście kolejność wariantów CSRNet jest **odwrotna niż na walidacji**: geom_scale + cosine
+  ok. 17,7, crop_only ok. 15,3 (walidacja: 3,28 vs 3,85). YOLO na teście ok. 9,1–9,7.
+- Decyzje: foldery analiz w Gicie (małe CSV i rysunki); `outputs/` poza Gitem.
+
 ### 2026-11-23, cd.: spójność plików z predykcjami
 
 - Zrobione: zebrane predykcje 8 modeli (walidacja i test) i sprawdzona ich spójność:
@@ -253,12 +316,18 @@
 
 - Może uda się usiąść na serio, we'll try hard, not everything is gonna be alright, but you are gonna make everything alright (mantra), let's go
 - Numer grantu: PLG/2026/020402
-- GPU i sterownik:
-- Grant:
+- GPU i sterownik: NVIDIA A100-SXM4-40GB, sterownik 595.91.07 (CUDA do 13.2); Python 3.13.5 (moduły GCCcore/14.3.0, Python/3.13.5)
+- Grant: plguavreasearch
 - Wersje bibliotek: `env_plgrid.txt`
 - commit każdego treningu: git_commit.txt w folderze wyników.
+- ścieżka scratch: /net/tscratch/people/plgmlopusiewicz
+- ścieżka cc: /net/tscratch/people/plgmlopusiewicz/counting-crops
+
+- zrobienie srodowiska, smoke test
 
 ### 2026-11-28: brakujące ziarna YOLO na PLGrid (reguła przed startem)
+
+(wpis odtworzony: zginął przy zapisie pliku z edytora)
 
 - Zrobione: konfiguracje `configs/colab_yolo26m_default_seed43.yaml`, `..._default_seed44.yaml`,
   `..._geom_seed44.yaml`. Każda różni się od wariantu z seedem 42 wyłącznie polami `seed` i `run_name`
@@ -269,9 +338,32 @@
     tego treningu (najmniejsze MAE, siatka 0,05–0,95);
   - wynik wariantu = średnia ± odchylenie z 3 ziaren, bez wybierania „najlepszego ziarna”;
   - porównanie default vs geom: różnicę traktuję jako realną tylko wtedy, gdy jest większa niż rozrzut
-    między ziarnami; w przeciwnym razie „warianty nie do odróżnienia”;
+    między ziarnami. W przeciwnym razie warianty są „nie do odróżnienia”, a do porównania z CSRNet idzie
+    wariant główny ustalony wcześniej (default), z geom jako kontrolą;
   - test: jedna ocena wszystkich 6 modeli YOLO naraz, po zakończeniu wszystkich treningów, niezależnie od wyników.
 - Sprzęt: A100 40 GB (Athena) zamiast T4 (Colab) dla seedów 42/43. Ta sama biblioteka (Ultralytics 8.4.215),
   te same ustawienia, ale inny GPU i wersja Pythona (3.13.5 vs 3.13.16), więc wyniki mogą się drobno różnić;
   odnotować w „Metodzie”.
-- Do uzupełnienia po uruchomieniu: numery zadań SLURM, czasy, wyniki walidacyjne.
+- Uruchomione 28.11 na Athenie: zadania SLURM 3591972, 3591973 (yolo_default_s43 / s44, kolejność według `squeue`)
+  i 3591974 (yolo_geom_s44); początkowo w kolejce (`PD`, Priority).
+- Uwaga z tego dnia: sesja interaktywna `srun` (zadanie 3591956, `bash`) była otwarta ok. 20 min bez potrzeby
+  i zużywała godziny GPU. Na przyszłość zamykać ją `exit` od razu po instalacji lub teście.
+- Do uzupełnienia po zakończeniu: czasy (`sacct`), liczba epok, wyniki walidacyjne, wybrane progi.
+
+### 2026-11-28: dodatkowe ziarna CSRNet 120 epok (reguła przed startem)
+
+- Stan: analiza i decyzja dla 120 epok zrobione 27.11 (reguła spełniona: val MAE 2,93 < 3,18, średnia
+  5 ostatnich ocen 3,17 < 3,55), więc 120 epok to główny wariant CSRNet. Brakuje ziaren 43 i 44.
+- Zrobione: `configs/colab_csrnet_geom_scale_cosine_ep120_seed43.yaml` i `..._seed44.yaml`. Różnią się
+  od wersji z seedem 42 wyłącznie polami `seed` i `run_name` (sprawdzone porównaniem plików).
+- Jedyna zmiana względem obecnego najlepszego CSRNet (60 epok): liczba epok 60 → 120 (harmonogram
+  cosinusowy rozciągnięty). Hipoteza: dłuższy trening poprawia wynik niezależnie od ziarna.
+- **Reguła (przed startem):**
+  - wynik wariantu = średnia ± odchylenie z 3 ziaren (42, 43, 44), każde z `best.pt` według val MAE;
+  - porównanie z 60 epokami (3,28 ± 0,05): poprawa realna, jeśli różnica średnich jest większa niż
+    2 odchylenia między ziarnami;
+  - test: jedna ocena wszystkich 3 ziaren 120 epok naraz, po zakończeniu obu treningów, niezależnie od wyniku.
+- Sprzęt: A100 (Athena) dla seedów 43/44, T4 (Colab) dla seeda 42. Odnotować w „Metodzie”.
+- Szacunek czasu: na T4 13,2 h. Na Athenie konfiguracja ma nadal `num_workers: 2` (jak w Colabie, żeby nie
+  zmieniać treningu), a wczytywanie danych i ocena walidacyjna idą na CPU, więc przyspieszenie może być
+  niewielkie. Limit zadania 24 h; po przekroczeniu wystarczy wysłać to samo polecenie, trening się wznowi.
