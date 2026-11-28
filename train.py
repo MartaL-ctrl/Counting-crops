@@ -57,7 +57,16 @@ def pick_indices(total: int, n: int | None, rng: np.random.Generator) -> list[in
     return sorted(rng.choice(total, size=n, replace=False).tolist())
 
 
-def train_one_epoch(model, loader, optimizer, device, scale: float) -> float:
+def count_loss(preds: torch.Tensor, counts: torch.Tensor, scale: float) -> torch.Tensor:
+    """Średni |przewidziana liczba - prawdziwa liczba| na wycinek (przewidziana = suma mapy / scale)."""
+    return (preds.sum(dim=(1, 2, 3)) / scale - counts).abs().mean()
+
+
+def train_one_epoch(model, loader, optimizer, device, scale: float, count_weight: float = 0.0) -> float:
+    """Jedna epoka. Strata = MSE map (cel × scale) + ``count_weight`` · |błąd liczby kłosów na wycinek|.
+
+    ``count_weight = 0`` (domyślnie) = dotychczasowa strata, tylko MSE.
+    """
     model.train()
     total, n = 0.0, 0
     for batch in loader:
@@ -66,6 +75,8 @@ def train_one_epoch(model, loader, optimizer, device, scale: float) -> float:
         preds = model(images)
         assert preds.shape == targets.shape, f"wyjście {preds.shape} != cel {targets.shape}"
         loss = F.mse_loss(preds, targets)
+        if count_weight:
+            loss = loss + count_weight * count_loss(preds, batch["count"].to(device), scale)
         optimizer.zero_grad()
         loss.backward()
         optimizer.step()
@@ -187,7 +198,8 @@ def main() -> None:
     for epoch in range(start_epoch, cfg["epochs"] + 1):
         t0 = time.time()
         lr = optimizer.param_groups[0]["lr"]  # lr użyty w tej epoce
-        train_loss = train_one_epoch(model, loader, optimizer, device, scale)
+        train_loss = train_one_epoch(model, loader, optimizer, device, scale,
+                                     count_weight=float(cfg.get("count_loss_weight", 0.0)))
         if scheduler is not None:
             scheduler.step()
         row = {"epoch": epoch, "lr": lr, "train_loss": train_loss, "train_mae": "", "val_mae": "", "val_rmse": ""}

@@ -418,3 +418,26 @@ Pozostałe treningi z serii „jedna zmiana naraz” (tylko walidacja, seed 42):
     ≤34 / 35–54 / >54 (rozkład liczby kłosów obu zbiorów jest inny);
   - wynik: tabela 2 × 2 (CSRNet / YOLO × znane / nowe pola) i wzrost rMAE przy przejściu ze znanych na nowe;
   - 1 ziarno na metodę; przy wolnym GPU 3 ziarna (wtedy średnia ± odchylenie).
+
+### 2026-11-28: CSRNet z karą za liczbę w stracie (sugestia promotora), reguła przed startem
+
+- Zrobione: `train.py`, nowy klucz konfiguracji `count_loss_weight` (λ). Strata = MSE map
+  + λ · średnie |suma mapy / 100 − liczba kłosów| na wycinek. Bez klucza (λ = 0) strata jak dotąd.
+  Funkcja sprawdzona na sztucznych tensorach (0 dla idealnej predykcji, 1 przy błędzie o 1 kłos,
+  gradient niezerowy); bez lokalnego treningu.
+- Konfiguracje: `configs/colab_csrnet_geom_scale_cosine_ep120_countloss001.yaml` (λ = 0,01) i `..._countloss01.yaml`
+  (λ = 0,1). Różnią się od głównego CSRNet (geom_scale + cosine, 120 epok) wyłącznie `run_name`
+  i `count_loss_weight` (sprawdzone porównaniem plików). Seed 42.
+- Skala składników: MSE (mapa × 100) pod koniec treningu ok. 0,6; błąd liczby na wycinek 256 px rzędu
+  1 kłosa. Przy λ = 0,01 kara stanowi ok. 1–2% straty, przy λ = 0,1 ok. 15%.
+- Hipoteza: kara za liczbę zmniejszy systematyczne zaniżanie (szczególnie w gęstych łanach).
+- **Reguła (przed startem):**
+  - wybór λ i epoki tylko na walidacji (najlepsze val MAE i średnia z 5 ostatnich ocen), odniesienie:
+    120 epok bez kary (seed 42: 2,93 i 3,17);
+  - wariant z karą uznaję za lepszy, jeśli oba kryteria są niższe od odniesienia o więcej niż rozrzut między
+    ziarnami (ok. 2 × 0,05); w przeciwnym razie „brak wykrywalnej poprawy”;
+  - test: jednorazowo, po decyzji, niezależnie od wyniku; nie zmienia głównego modelu, jeśli reguła nie jest spełniona.
+- Losowanie ważone gęstością (pkt 6 planu): **nie uruchamiam w proponowanej formie**. Grupy ≤34 / 35–54 / >54
+  to tercyle zbioru uczącego, więc w treningu są już równoliczne (1236 / 1215 / 1206), a ważenie po nich nic
+  by nie zmieniło. Niezbalansowana jest walidacja, nie trening. Rzadkie są dopiero obrazy > 80 kłosów
+  (171 z 3657). Ewentualny wariant: ważenie w przedziałach co 20 kłosów (decyzja do podjęcia).
