@@ -455,3 +455,218 @@ Pozostałe treningi z serii „jedna zmiana naraz” (tylko walidacja, seed 42):
 - Uzupełnione 28.11: krótki test przed pełnymi zadaniami: `configs/colab_smoke_countloss.yaml` (32 obrazy, 10 epok,
   λ = 0,1; różni się od `colab_smoke.yaml` tylko `run_name` i `count_loss_weight`). Sprawdzić w logu, czy strata
   (kolumna `loss`) maleje i nie ma NaN, porównując z `colab_smoke` (λ = 0) z testu z 28.11.
+
+### 2026-11-28: wyniki: YOLO26m default seed 43 (walidacja) i CSRNet 120 epok (jednorazowy test)
+
+**YOLO26m default, seed 43** (PLGrid, zadanie 3591972, węzeł t0020, A100, commit b1d2dd4, Python 3.13.5,
+torch 2.14.1+cu130, Ultralytics 8.4.215):
+- trening: **20 epok, zatrzymany przez patience 15**, `best.pt` z **epoki 5**, czas 0,4 h (na A100 ok. 1,2 min
+  na epokę zamiast ok. 7 min na T4). Fitness (mAP) wahał się wokół 0,47–0,49 i nie przekroczył wartości
+  z epoki 5, więc wczesne zatrzymanie zadziałało zgodnie z ustawieniem, ale trening był dużo krótszy
+  niż seed 42 (39 epok) i seedy geom (58–64);
+- walidacja: próg 0,27; MAE **2,76** (seed 42: 2,68), RMSE 5,44, średni błąd +0,23; grupy 2,22 / 3,33 / 11,61;
+  mAP50 0,908 / mAP50-95 0,495 (seed 42: 0,931 / 0,520);
+- wniosek: liczenie powtarzalne (różnica MAE 0,08), mAP niższe; do opisania: przy patience 15 długość
+  treningu zależy od ziarna (20–64 epok). Zgodnie z regułą wyniku nie poprawiam.
+
+**CSRNet geom_scale + cosine, 120 epok, seed 42: jednorazowa ocena na teście** (po decyzji z 27.11, lokalnie):
+- MAE **18,55**, RMSE 29,50, średni błąd −10,96; grupy ≤34 / 35–54 / >54: 14,37 / 14,52 / 25,34;
+  poprawa względem baseline'u (21,63) tylko 14%.
+- Porównanie (test): 60 epok (3 seedy) 17,65; crop_only (3 seedy) 15,26; YOLO default 9,71, geom 9,13.
+  Para obrazów vs 60 epok seed 42: 120 epok **gorsze** o 0,36 MAE (95% CI [0,12; 0,60]).
+- **Wniosek: poprawa na walidacji (3,28 → 2,93) nie przeniosła się na test, a wynik jest nawet trochę gorszy.**
+  Kolejny przykład, że przy przesunięciu domen walidacja źle przewiduje test. Możliwe wyjaśnienie (hipoteza):
+  dłuższy trening mocniej dopasowuje model do domen uczących. Do potwierdzenia na seedach 43/44 (w kolejce).
+  Zgodnie z regułą decyzja (120 epok = główny CSRNet) się nie zmienia, a wynik testu raportuję.
+- Największe błędy: **Terraref_1/2, obrazy z 0–15 kłosami przewidziane jako 130–320** (masowe fałszywe
+  zliczenia). To samo zjawisko jest w 60 epokach (maks. predykcja 331,7). Obrazów z błędem > 50: 98 (60 epok: 77).
+  Domeny KSU_1–4: MAE 27–49 (zaniżanie, gęste łany). Kandydaci do galerii i do analizy „skąd błędy”.
+
+### 2026-11-28: dwa rysunki objaśniające (nasycenie, jądro Gaussa)
+
+- Zrobione: `analysis/04_rysunki_objasniajace.ipynb` →
+  - `figures/objasnienie_mapa_gestosci.{pdf,png}`: zdjęcie z ramkami → punkty → mapa gęstości; fragment
+    384 px obrazu Arvalis_1 o typowej liczbie kłosów; 11 kłosów, suma mapy 11,00 (ten sam kod co w treningu);
+  - `figures/objasnienie_nasycenie.{pdf,png}`: walidacja, crop_only vs geom_scale + cosine (seed 42).
+    Maks. predykcja 108,7 vs 137,4; na 29 zdjęciach z > 100 kłosami średnio 85,8 vs 113,5 przy prawdziwych 132,1;
+    MAE na nich 46,3 vs 18,8.
+- Wyjaśnienia po dwa zdania (do pracy, slajdów i maila do promotora) na końcu notebooka.
+- Wybór walidacji (a nie testu) do rysunku nasycenia: to zbiór, na którym wybierano modele; zjawisko widać
+  też na teście (crop_only: maks. 120,9; na 75 zdjęciach > 100 kłosów średnio 80,3 przy 116,7).
+
+### 2026-11-28: wykres rozrzutu CSRNet vs YOLO (test)
+
+- Zrobione: `analysis/common.py`: do porównywanych modeli dodany główny CSRNet (120 epok, seed 42); notebooki 01
+  i 02 uruchomione ponownie (kontrole OK; baseline: 120 epok na teście lepsze od zgadywania średniej o 14%).
+  `analysis/05_rozrzut_csrnet_vs_yolo.ipynb` → `figures/rozrzut_test_csrnet_vs_yolo.{pdf,png}` (jeden wykres)
+  i `figures/rozrzut_test_panele.{pdf,png}` (crop_only, 120 epok, YOLO obok siebie).
+- Wynik (test, 1382 zdjęcia):
+  - CSRNet 120 epok: MAE 18,55, RMSE 29,50, maks. predykcja 321,6 (3 obrazy > 200), 73% punktów pod y = x;
+  - YOLO26m default: MAE 9,71, RMSE 12,72, maks. 148,0, 83% punktów pod y = x (zaniża częściej, ale mniej);
+  - CSRNet crop_only: MAE 14,96, maks. 120,9, czyli sufit ok. 120 widoczny także na teście.
+  - Wzory błędów CSRNet: (1) „zapaść” – 117 zdjęć z > 40 kłosami przewidzianych poniżej 15, prawie wyłącznie
+    KSU_1/3/4 (110 z 117); YOLO na tych samych średnio 43,3 przy prawdziwych 59,4; (2) fałszywe zliczenia
+    na zdjęciach z 0–15 kłosami (Terraref): predykcje 90–320. YOLO nie ma żadnego z tych wzorów.
+- Do analizy dalej: dlaczego KSU (rozmiar kłosów? wygląd?) i Terraref (co CSRNet liczy jako kłosy).
+
+### 2026-11-28: błąd w przedziałach liczby kłosów, decyzja o przedziałach (przed policzeniem błędów)
+
+- Przedziały prawdziwej liczby kłosów, szerokość 20: [0, 20), [20, 40), [40, 60), [60, 80), [80, 100), [100, 120),
+  oraz **≥ 120 połączone w jeden przedział**. Decyzja na podstawie samych liczebności, bez patrzenia na błędy:
+  test 190 / 342 / 422 / 256 / 91 / 57 / 24 zdjęć (od 120 w górę osobno byłoby 16, 7, 1).
+- Zbiór główny analizy: **test** (1382 zdjęcia, rozkład obejmuje cały zakres). Walidacja tylko pomocniczo
+  i tylko przedziały z co najmniej 20 zdjęciami (walidacja: 210 / 1099 / 120 / 16 / 2 / 9 / 20).
+- Miary w przedziale: n, MAE, rMAE = MAE / średnia prawdziwa liczba w przedziale, bias (średni błąd ze znakiem).
+- Modele: CSRNet 120 epok (główny), CSRNet crop_only (średnia 3 seedów), YOLO26m default (główny), YOLO26m geom.
+
+### 2026-11-28: błąd w przedziałach liczby kłosów (wynik)
+
+- Zrobione: `analysis/06_bledy_w_przedzialach.ipynb` → `results/analysis/bledy_w_przedzialach_{test,validation}.csv`,
+  `figures/bledy_w_przedzialach_test.{pdf,png}` (MAE, rMAE, bias w 7 przedziałach, 4 modele).
+- Wynik (test, rMAE w przedziałach 20–39 / 40–59 / 60–79 / 80–99 / 100–119 / ≥120):
+  - YOLO26m default: 23 / 19 / 17 / 15 / 16 / 21% (geom bardzo podobnie);
+  - CSRNet crop_only (3 seedy): 26 / 26 / 29 / 30 / 32 / 35%;
+  - CSRNet 120 epok: 34 / 36 / 39 / 29 / 17 / 21%;
+  - bias przy ≥120: YOLO −28, CSRNet 120 epok −28, crop_only −47; w 0–19 CSRNet zawyża (+11 do +15), YOLO ok. +1–3.
+- **Odpowiedź na 1. pytanie referatu (zdania do pracy/slajdu):**
+  - „Błąd względny YOLO jest prawie stały (ok. 15–23%) w całym zakresie od 20 kłosów, więc nie ma progu,
+    od którego zaczyna rosnąć; rośnie tylko błąd bezwzględny, proporcjonalnie do liczby kłosów.”
+  - „CSRNet bez augmentacji skali traci tym więcej, im gęstszy łan (rMAE z 26% do 35%), co wynika z sufitu
+    predykcji; z augmentacją skali i dłuższym treningiem błąd na najgęstszych zdjęciach spada do poziomu YOLO.”
+  - „Wszystkie modele coraz mocniej zaniżają liczbę kłosów w gęstych łanach (ok. −28 kłosów przy ≥120).”
+  - „Najwyższy błąd względny CSRNet 120 epok przypada na 20–79 kłosów i wynika głównie z domen KSU
+    (efekt pola, nie gęstości).”
+- Ograniczenie: przedziały pokrywają się z domenami (≥120: 17/24 zdjęć to UQ_8; 40–99: dużo KSU, UQ_10),
+  więc wpływ liczby kłosów i pola się mieszają → następny punkt: analiza domen.
+
+### 2026-11-28: wykres Blanda–Altmana (test)
+
+- Zrobione: `analysis/07_bland_altman.ipynb` → `figures/bland_altman_test.{pdf,png}`,
+  `results/analysis/bland_altman_test.csv` (bias, granice zgodności ±1,96 SD, nachylenie trendu z przedziałem
+  bootstrap). Modele: CSRNet crop_only (seed 42), CSRNet 120 epok, YOLO26m default.
+- Wynik (test, 1382 zdjęcia):
+
+  | model | bias | granice zgodności | szerokość | nachylenie [95% CI] |
+  |---|---|---|---|---|
+  | CSRNet crop_only | −9,7 | [−44,7; 25,4] | 70 | −0,38 [−0,41; −0,35] |
+  | CSRNet 120 epok | −11,0 | [−64,7; 42,8] | 107 | +0,07 [−0,03; 0,19] |
+  | YOLO26m default | −8,3 | [−27,2; 10,7] | 38 | −0,15 [−0,17; −0,13] |
+
+- Wnioski:
+  - wszystkie modele średnio zaniżają (bias −8 do −11);
+  - YOLO ma prawie 2–3× węższe granice zgodności, więc dużo lepsza zgodność pojedynczych zdjęć;
+  - **crop_only: wyraźny bias proporcjonalny** (każde 10 kłosów więcej → ok. 3,8 kłosa większe zaniżenie),
+    czyli sufit;
+  - YOLO: słabszy, ale istotny bias proporcjonalny (ok. 1,5 kłosa na 10);
+  - CSRNet 120 epok: brak trendu (CI obejmuje 0), ale ogromny rozrzut w obie strony. Skośna dolna krawędź
+    chmury (różnica ≈ −2 · średnia) to zdjęcia z predykcją ≈ 0 (zapaść KSU); punkty wysoko nad zerem
+    przy małej średniej to fałszywe zliczenia (Terraref).
+- Uwaga metodyczna: granice ±1,96 SD zakładają rozkład różnic zbliżony do normalnego. Zawierają 95–96% zdjęć,
+  ale rozkład CSRNet ma długie ogony (pojedyncze zdjęcia do +322).
+
+### 2026-11-28: domeny testowe: które pola są najtrudniejsze (wynik)
+
+- Zrobione: `analysis/08_domeny.ipynb` → `results/analysis/domeny_test.csv` (18 domen: n, średnia liczba kłosów,
+  kraj, faza rozwoju, mediana rozmiaru kłosa względem zbioru uczącego, MAE/rMAE/bias trzech modeli),
+  `figures/domeny_test_rmae.{pdf,png}` (rMAE, domeny posortowane według średniej liczby kłosów).
+- Najtrudniejsze i najłatwiejsze (rMAE):
+  - CSRNet 120 epok: najtrudniejsze Terraref_2 145%, Terraref_1 106%, KSU_1 77% (KSU_4 76%, KSU_3 69%);
+    najłatwiejsze NAU_2 6%, NAU_3 7%, CIMMYT_2 8%;
+  - YOLO26m default: najtrudniejsze Terraref_2 77%, Terraref_1 47%, Ukyoto_1 31%; najłatwiejsze NAU_2 5%,
+    UQ_7 6%, NAU_3 6%;
+  - CSRNet crop_only (3 seedy): najtrudniejsze Terraref_2 114%, Terraref_1 68%, KSU_4 43%; najłatwiejsze NAU_3 7%,
+    UQ_7 8%, NAU_2 9%.
+- **Trudne ≠ gęste.** Korelacja rang rMAE z gęstością domeny: −0,16 (CSRNet 120), −0,05 (crop_only),
+  −0,32 (YOLO), czyli brak dodatniego związku. Najgęstsze domeny (UQ_8, 118 kłosów; UQ_9, UQ_10) mają rMAE ok. 13–18%,
+  a najtrudniejsze są **najrzadsze** (Terraref, 12–23 kłosy: fałszywe zliczenia, zawyżanie +11 do +15 u CSRNet)
+  oraz średnio gęste KSU (53–64 kłosy: zaniżanie u CSRNet 120 o 27–49).
+- Rozmiar kłosa: w prawie wszystkich domenach testowych kłosy są mniejsze niż w zbiorze uczącym (0,52–1,07 × mediany
+  70 px), ale nie tłumaczy to trudności (korelacja rang ok. ±0,1–0,2; UQ_11 ma najmniejsze kłosy i jest łatwe).
+- **Wpływ augmentacji skali według domen** (CSRNet 120 epok vs crop_only): wyraźnie lepiej w gęstych domenach
+  australijskich (UQ_8: 18 vs 31%, UQ_10: 13 vs 31%, UQ_11: 12 vs 28%, UQ_9: 14 vs 26%), wyraźnie gorzej w KSU
+  (51–77 vs 33–43%) i Terraref (106–145 vs 68–114%). To tłumaczy, czemu na teście warianty CSRNet zamieniły się
+  kolejnością: zysk w UQ nie równoważy strat w KSU i Terraref (ponad 600 zdjęć).
+- Co jeszcze może wyróżniać trudne domeny (hipotezy do galerii): Terraref (USA, Arizona) – mało kłosów, dużo tła,
+  które CSRNet bierze za kłosy; KSU (USA, Kansas; post-flowering/filling) – wygląd kłosów inny niż w treningu
+  (do sprawdzenia na zdjęciach), przez co CSRNet „zapada się” do ~0, a YOLO tylko lekko zaniża.
+
+### 2026-11-28: rozmiar kłosów w domenach a błąd (wynik)
+
+- Zrobione: `analysis/09_rozmiar_klosow.ipynb` → `results/analysis/rozmiar_klosow_domeny.csv` (szerokość, wysokość, pole,
+  wydłużenie, √pola per domena, train i test), `figures/rozmiar_klosow_domeny.{pdf,png}` (wykresy pudełkowe,
+  train vs test, z zakresem augmentacji skali), `figures/rozmiar_vs_blad.{pdf,png}` (rozmiar względny vs bias i rMAE).
+- Wynik:
+  - mediana rozmiaru kłosa: train **70 px** (IQR 57–87), test **48 px**; w teście 37% kłosów jest mniejszych niż
+    0,6 × mediany train (dolna granica augmentacji skali), w treningu 6%. Kłosy w nowych polach są wyraźnie mniejsze
+    (wyżej robione zdjęcia albo inna odmiana);
+  - mniejsze kłosy niż w treningu ma 17 z 18 domen testowych (0,52–0,88 ×); jedynie ARC_1 ma 1,07 ×;
+  - KSU: 0,70–0,83 × (w środku zakresu augmentacji); Terraref: 0,59–0,64 ×; UQ: 0,52–0,68 ×;
+  - **rozmiar nie tłumaczy błędu**: korelacja rang rozmiar ~ bias / rMAE ≤ |0,28| dla wszystkich modeli.
+    UQ i Terraref mają podobnie małe kłosy, a UQ jest łatwe (rMAE 12–18%), Terraref najtrudniejsze.
+    KSU, gdzie CSRNet 120 epok zaniża najbardziej, ma kłosy średniej wielkości.
+- Wniosek do „skąd zaniżanie”: sama skala obiektów nie jest główną przyczyną. Trudne domeny różnią się czymś
+  innym (wygląd kłosów i tła, faza rozwoju, oświetlenie), do sprawdzenia na zdjęciach (galeria błędów).
+  Uwaga: augmentacja skali sięga tylko do ok. 42 px (0,6 × 70), a mediany UQ/Terraref są blisko tej granicy,
+  część kłosów testowych jest poniżej zakresu widzianego w treningu.
+
+### 2026-11-28: bootstrap w parach (test)
+
+- Zrobione: `analysis/10_bootstrap.ipynb` → `results/analysis/bootstrap_pary_test.csv`. Różnica MAE (model A − model B)
+  na tych samych zdjęciach, 95% przedziały z 10 000 losowań (ziarno 0), dwa warianty: po zdjęciach i po domenach
+  (bootstrap klastrowy, 18 pól), całość i grupy ≤34 / 35–54 / >54. Dla wariantów z 3 seedami: średni błąd z seedów.
+- Wynik (różnica MAE [95% CI], **po domenach**; * = przedział bez zera):
+  - CSRNet 120 epok − YOLO default: **+8,84 [+3,24; +14,91] ***, w każdej grupie istotna
+    (≤34 +7,75*, 35–54 +5,96*, >54 +12,17 [+1,78; +23,26]*);
+  - CSRNet crop_only (3 seedy) − YOLO default: **+5,55 [+3,32; +7,90] ***, w każdej grupie istotna (>54: +9,99*);
+  - CSRNet 120 epok − crop_only: +3,29 [−1,97; +8,33], **nieistotna po domenach** (po zdjęciach istotna [+2,51; +4,12]);
+    ≤34 i 35–54 istotne, >54 nie;
+  - YOLO default − geom: +0,58 [−0,20; +1,57], nieistotna po domenach (po zdjęciach istotna).
+- Wnioski:
+  - **przewaga YOLO nad CSRNet jest istotna** w obu wariantach i w każdej grupie liczby kłosów, także przy
+    losowaniu całych pól;
+  - różnice między wariantami CSRNet i między wariantami YOLO są istotne „po zdjęciach”, ale znikają „po domenach”,
+    czyli zależą od tego, które pola trafiły do testu;
+  - przedziały po domenach są 3–7× szersze, bo zdjęcia z jednego pola nie są niezależne.
+- Ograniczenie: bootstrap mierzy niepewność wynikającą z doboru zdjęć/pól, nie z losowości treningu
+  (YOLO i CSRNet 120 epok mają po 1 seedzie na teście). Rozrzut między seedami dojdzie z PLGrid.
+
+### 2026-11-28: zapis map i detekcji, GAME i ujemna masa, lektura Bouthillier 2021
+
+**Skrypt zapisujący mapy i detekcje:** `save_predictions.py`. Te same wagi i ten sam sposób predykcji co
+w ocenie, zapisane pełniej:
+- CSRNet: mapa 128 × 128 przewidziana i referencyjna, w kłosach (`eval_<split>/maps_<split>.npz`);
+- YOLO: wszystkie ramki xyxy i pewności od 0,001, plus próg z walidacji (`eval_<split>/detections_<split>.npz`).
+- Skrypt sam porównuje sumy map i liczby detekcji z `predictions_<split>.csv`. Test wymaga `--allow-test`.
+- Walidacja (uruchomione lokalnie):
+  - `outputs/csrnet_geom_scale_cosine_ep120/eval_validation/maps_validation.npz`: maks. różnica sumy mapy vs CSV
+    0,0000, GT 0,0000;
+  - `outputs/yolo26m_default/eval_validation/detections_validation.npz`: próg 0,22, 0 obrazów z inną liczbą niż w CSV.
+- Test: do uruchomienia przeze mnie (komenda w czacie). Nie jest to nowa ocena (patrz „Sprawdź się”).
+
+**GAME i ujemna masa:** `analysis/11_game_ujemna_masa.ipynb` (na razie walidacja; po zapisie map testowych
+zmienić `SPLIT = "test"`) → `results/analysis/game_validation.csv`, `results/analysis/ujemna_masa_validation.csv`.
+- Prawda w kratce = liczba środków ramek z adnotacji (te same punkty dla obu metod); CSRNet = suma mapy w kratce;
+  YOLO = liczba środków ramek ≥ progu.
+- Walidacja (CSRNet 120 epok / YOLO default):
+
+  | | CSRNet | YOLO | CSRNet / YOLO |
+  |---|---|---|---|
+  | GAME(0) = MAE | 2,93 | 2,68 | 1,09 |
+  | GAME(1), 2 × 2 | 4,01 | 3,51 | 1,14 |
+  | GAME(2), 4 × 4 | 6,65 | 4,76 | 1,40 |
+  | GAME(3), 8 × 8 | 11,36 | 6,68 | 1,70 |
+
+- Wniosek: przy dokładniejszej siatce przewaga YOLO rośnie (z 1,09× do 1,70×). GAME(3)/GAME(0): CSRNet 3,9×,
+  YOLO 2,5×, czyli u CSRNet część dobrej sumy wynika ze **znoszenia się błędów** w różnych miejscach zdjęcia.
+  Zastrzeżenie: plamka mapy (σ = 10 px) może częściowo przechodzić przez granicę kratki (kratki 128 px przy L = 3),
+  co lekko zawyża GAME CSRNet; przy tej skali efekt jest mały, ale do opisania.
+- Ujemna masa CSRNet (walidacja): średnio 0,075 kłosa na zdjęcie (mediana 0,061, maks. 1,65 w Utokyo_3),
+  łącznie 0,26% masy dodatniej, czyli **pomijalna**; nie tłumaczy zaniżania.
+
+**Lektura Bouthillier i in. 2021 [23]:** notatka w `docs/lektury.md`. Najważniejsze: największym źródłem zmienności
+wyniku jest dobór danych, a nie seed. Zalecenia: losować wiele źródeł zmienności, nie porównywać samych średnich,
+używać ponownego losowania (bootstrap). Uzasadnia 3 seedy i bootstrap po domenach. Przed cytowaniem przeczytać
+samodzielnie (sekcja 2.2 i zakończenie).
+- Uzupełnione 28.11: zapis map/detekcji testowych przeniesiony do Colaba (lokalnie zacinał laptopa):
+  `notebooks/colab_save_predictions.ipynb`; `save_predictions.py` dostał opcję `--outputs` (folder modeli na Dysku)
+  i pomija porównanie z CSV, gdy pliku nie ma (CSRNet 120 epok oceniany lokalnie; porównanie po pobraniu).

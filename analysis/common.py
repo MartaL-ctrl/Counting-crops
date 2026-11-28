@@ -28,6 +28,7 @@ RUNS = {
     "csrnet_geom_scale_cosine": ("CSRNet", "geom_scale_cosine", 42),
     "csrnet_geom_scale_cosine_seed43": ("CSRNet", "geom_scale_cosine", 43),
     "csrnet_geom_scale_cosine_seed44": ("CSRNet", "geom_scale_cosine", 44),
+    "csrnet_geom_scale_cosine_ep120": ("CSRNet", "geom_scale_cosine_ep120", 42),
     "yolo26m_default": ("YOLO", "default", 42),
     "yolo26m_geom": ("YOLO", "geom", 42),
 }
