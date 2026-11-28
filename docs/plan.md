@@ -129,7 +129,7 @@ Cel tygodnia: wszystkie pięć obietnic ze streszczenia referatu policzone na mo
     - **Ty:** znajdujesz pliki z historii treningu (CSV albo logi) i oceniasz kształt krzywej.
     - **Czat:** narysuje krzywe z wysłanych logów i pomoże je zinterpretować.
     - **Sprawdź się:** jak na krzywej wygląda niedotrenowanie, a jak przeuczenie? Dlaczego krzywa walidacyjna skacze bardziej niż treningowa?
-- [ ] Sprawdź konfigurację YOLO `geom`: czy augmentacje są wyrównane z CSRNet
+- [x] Sprawdź konfigurację YOLO `geom`: czy augmentacje są wyrównane z CSRNet
     - Jak: w pliku z hiperparametrami treningu YOLO sprawdź: mozaika (`mosaic`), mixup, kopiuj-wklej, zmiany kolorów (`hsv_h`, `hsv_s`, `hsv_v`) – powinny być wyłączone; skala (`scale`) ok. 0,4, czyli zakres 0,6–1,4 jak w `geom_scale`; odbicia (`fliplr`, `flipud`) włączone. Jeśli tak, masz już **porównanie wyrównane**: YOLO `geom` vs CSRNet `geom_scale`.
     - Dokumentuj: tabela augmentacji obok siebie (CSRNet `geom_scale` | YOLO `geom` | YOLO `default`), z różnicami, których nie da się wyrównać (np. obrót o 90° vs odbicie pionowe). Trafi do rozdziału „Metoda”.
     - Pojęcia: porównanie praktyczne vs wyrównane (III.3 pkt 3), augmentacje wbudowane w Ultralytics.
@@ -139,10 +139,10 @@ Cel tygodnia: wszystkie pięć obietnic ze streszczenia referatu policzone na mo
 
 ### pt 27.11 wieczór (dziś, ok. 1,5–2 h): PLGrid
 
-- [ ] Szybki rzut oka na trening 120 epok (15 min, pełna analiza jutro w bloku A)
+- [x] Szybki rzut oka na trening 120 epok (15 min, pełna analiza jutro w bloku A)
     - Jak: sprawdź tylko, czy trening się skończył, czy są zapisane checkpointy (najlepszy i ostatni), historia walidacji i konfiguracja. Skopiuj je w bezpieczne miejsce. **Nie** uruchamiaj testu.
     - **Ty:** sprawdzasz pliki. **Czat:** nic, to 15 minut porządku.
-- [ ] Kolejność na dziś: logowanie i środowisko → zadanie testowe → integracja → ziarna YOLO26 jako zadania na noc. Kod CSRNet zmieniasz dopiero jutro, dziś uruchamiasz tylko to, co nie wymaga zmian w kodzie.
+- [x] Kolejność na dziś: logowanie i środowisko → zadanie testowe → integracja → ziarna YOLO26 jako zadania na noc. Kod CSRNet zmieniasz dopiero jutro, dziś uruchamiasz tylko to, co nie wymaga zmian w kodzie.
 - [ ] Pierwsze logowanie i środowisko
     - Jak: SSH na klaster, sprawdź nazwę grantu i partycji GPU, załóż środowisko (conda/venv) z tymi samymi wersjami bibliotek co w Colabie, skopiuj dane i kod.
     - Dokumentuj: nazwa klastra, grantu, wersje bibliotek, typ GPU. Do pracy potrzebne jest też podziękowanie dla PLGrid (sprawdź wymaganą formułę na stronie PLGrid).

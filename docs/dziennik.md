@@ -257,3 +257,21 @@
 - Grant:
 - Wersje bibliotek: `env_plgrid.txt`
 - commit każdego treningu: git_commit.txt w folderze wyników.
+
+### 2026-11-28: brakujące ziarna YOLO na PLGrid (reguła przed startem)
+
+- Zrobione: konfiguracje `configs/colab_yolo26m_default_seed43.yaml`, `..._default_seed44.yaml`,
+  `..._geom_seed44.yaml`. Każda różni się od wariantu z seedem 42 wyłącznie polami `seed` i `run_name`
+  (sprawdzone porównaniem plików). Razem z istniejącymi będą po 3 ziarna na wariant (42, 43, 44).
+- `slurm/train.sh`: dane YOLO przygotowuje tylko jedno zadanie (blokada przez `mkdir`), pozostałe czekają.
+- **Reguła (zapisana przed startem):**
+  - każdy trening: `best.pt` według fitness Ultralytics na walidacji; próg pewności dobierany na walidacji
+    tego treningu (najmniejsze MAE, siatka 0,05–0,95);
+  - wynik wariantu = średnia ± odchylenie z 3 ziaren, bez wybierania „najlepszego ziarna”;
+  - porównanie default vs geom: różnicę traktuję jako realną tylko wtedy, gdy jest większa niż rozrzut
+    między ziarnami; w przeciwnym razie „warianty nie do odróżnienia”;
+  - test: jedna ocena wszystkich 6 modeli YOLO naraz, po zakończeniu wszystkich treningów, niezależnie od wyników.
+- Sprzęt: A100 40 GB (Athena) zamiast T4 (Colab) dla seedów 42/43. Ta sama biblioteka (Ultralytics 8.4.215),
+  te same ustawienia, ale inny GPU i wersja Pythona (3.13.5 vs 3.13.16), więc wyniki mogą się drobno różnić;
+  odnotować w „Metodzie”.
+- Do uzupełnienia po uruchomieniu: numery zadań SLURM, czasy, wyniki walidacyjne.

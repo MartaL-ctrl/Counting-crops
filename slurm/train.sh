@@ -33,6 +33,10 @@ cd "$CC/code"
 
 echo "=== $(date '+%F %T') | zadanie $SLURM_JOB_ID na $(hostname) | konfiguracja $CONFIG"
 COMMIT=$(git rev-parse --short HEAD)
+if [ -n "$(git status --porcelain --untracked-files=no)" ]; then
+    COMMIT="$COMMIT-zmiany_niezacommitowane"     # kod na Athenie różni się od commita - wynik trudniej odtworzyć
+    echo "UWAGA: niezacommitowane zmiany w kodzie na Athenie:"; git status --short --untracked-files=no
+fi
 echo "commit: $COMMIT"
 nvidia-smi --query-gpu=name,driver_version,memory.total --format=csv,noheader
 python -c "import sys, torch; print('python', sys.version.split()[0], '| torch', torch.__version__, '| cuda', torch.cuda.is_available())"
@@ -59,7 +63,20 @@ echo "slurm_job_id: $SLURM_JOB_ID, host: $(hostname)" > "$RUN_DIR/slurm_info.txt
 
 if grep -q "^yolo_data_dir:" "$RT"; then
     # ---------------- YOLO ----------------
-    test -f "$YOLO_DATA/data.yaml" || python prepare_yolo.py --data-zip "$DATA_ZIP" --out "$YOLO_DATA"
+    # dane YOLO przygotowuje tylko jedno zadanie (mkdir jest atomowy), pozostałe czekają na data.yaml
+    if [ ! -f "$YOLO_DATA/data.yaml" ]; then
+        if mkdir "$CC/yolo_data.lock" 2>/dev/null; then
+            trap 'rmdir "$CC/yolo_data.lock" 2>/dev/null || true' EXIT
+            python prepare_yolo.py --data-zip "$DATA_ZIP" --out "$YOLO_DATA"
+            rmdir "$CC/yolo_data.lock"
+        else
+            echo "inne zadanie przygotowuje dane YOLO - czekam na $YOLO_DATA/data.yaml"
+            while [ ! -f "$YOLO_DATA/data.yaml" ]; do
+                [ -d "$CC/yolo_data.lock" ] || { echo "przygotowanie danych przerwane"; exit 1; }
+                sleep 60
+            done
+        fi
+    fi
     python -u train_yolo.py --config "$RT"            # sam wznawia od weights/last.pt
     python -u evaluate_yolo.py --weights "$RUN_DIR/weights/best.pt" --data-zip "$DATA_ZIP" \
         --map-data "$YOLO_DATA/data.yaml"

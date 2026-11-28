@@ -1,0 +1,38 @@
+# Powtórzenie colab_yolo26m_geom.yaml z innym ziarnem losowości (seed 44), aby ocenić rozrzut wyników między treningami.
+# Różni się od colab_yolo26m_geom.yaml WYŁĄCZNIE polami seed i run_name. Próg pewności dobierany na walidacji tego treningu.
+# Uruchamiany na PLGrid: sbatch -J yolo_geom_s44 slurm/train.sh configs/colab_yolo26m_geom_seed44.yaml (albo w Colabie: notebooks/colab_train_yolo.ipynb, ULTRALYTICS_VERSION = "8.4.215").
+
+run_name: yolo26m_geom_seed44
+seed: 44
+model: yolo26m.pt            # wagi wstępnie wytrenowane na COCO (Ultralytics pobiera je w Colabie)
+
+data_zip: /content/data/gwhd_2021.zip
+yolo_data_dir: /content/yolo_data   # wynik prepare_yolo.py (lokalny dysk Colaba)
+output_dir: /content/drive/MyDrive/counting-crops/outputs
+
+imgsz: 1024                  # natywna rozdzielczość GWHD 2021 (bez zmniejszania małych kłosów)
+epochs: 80
+patience: 15                 # wczesne zatrzymanie po 15 epokach bez poprawy fitness na walidacji
+batch: 8                     # przy "CUDA out of memory" zmień na 4 PRZED startem treningu
+workers: 2                   # Colab ma 2 rdzenie CPU
+optimizer: auto              # Ultralytics wybiera AdamW albo MuSGD zależnie od liczby iteracji
+cos_lr: true                 # harmonogram cosinusowy (jak w najlepszym wariancie CSRNet)
+deterministic: true
+max_det: 1000                # najgęstsze obrazy GWHD mają ponad 150 kłosów; domyślne 300 to za mało z zapasem
+cache: false                 # 3657 obrazów 1024x1024 nie mieści się w RAM Colaba
+
+augmentation:
+  hsv_h: 0.0
+  hsv_s: 0.0
+  hsv_v: 0.0
+  degrees: 0.0
+  translate: 0.1             # jak w wariancie domyślnym (odpowiednik losowego położenia wycinka w CSRNet)
+  scale: 0.4                 # skala x0,6-1,4, jak geom_scale
+  shear: 0.0
+  perspective: 0.0
+  flipud: 0.5                # odbicie pionowe
+  fliplr: 0.5                # odbicie poziome
+  mosaic: 0.0
+  mixup: 0.0
+  cutmix: 0.0
+  close_mosaic: 0
