@@ -1,4 +1,3 @@
-
 ### 2026-11-23, cd.: spójność plików z predykcjami
 
 - Zrobione: zebrane predykcje 8 modeli (walidacja i test) i sprawdzona ich spójność:
@@ -8,15 +7,15 @@
   do kosza. `eval_validation/` skopiowane z kosza z powrotem; `best.pt` w koszu i obecny są bajtowo identyczne.
   Na przyszłość: kopiować tylko podfolder `eval_test/`, nie cały folder modelu.
 - Wynik:
-  - **wszystkie kontrole OK** dla 16 plików (8 modeli × 2 podziały): liczba wierszy, unikalne nazwy,
-    te same obrazy w tej samej kolejności (kolejność wierszy oficjalnego CSV), `true_count` i domeny
-    zgodne z adnotacjami z ZIP-a, poprawne `error`/`abs_error`, grupy zgodne z progami 34/54, brak NaN;
-  - **ostateczna liczba obrazów testowych: 1382** (walidacja 1476), we wszystkich modelach;
-  - skąd 1381: wcześniej używana kopia z Hugging Face nie miała jednego obrazu testowego (CIMMYT_1,
-    `094dcc90…png`, w wydaniu z Zenodo przypisany przez poprawkę `NAME_FIXES`), więc miała 1382 − 1 = 1381.
-    Liczby ze starych notatek/tekstu policzone na tamtej kopii trzeba zamienić na 1382. Dodatkowo w teście
-    jest para bajtowo identycznych obrazów (Terraref_2, 0 i 1 kłos), pozostawiona, bo nie zmienia liczby
-    obrazów (to dwa wiersze CSV).
+    - **wszystkie kontrole OK** dla 16 plików (8 modeli × 2 podziały): liczba wierszy, unikalne nazwy,
+      te same obrazy w tej samej kolejności (kolejność wierszy oficjalnego CSV), `true_count` i domeny
+      zgodne z adnotacjami z ZIP-a, poprawne `error`/`abs_error`, grupy zgodne z progami 34/54, brak NaN;
+    - **ostateczna liczba obrazów testowych: 1382** (walidacja 1476), we wszystkich modelach;
+    - skąd 1381: wcześniej używana kopia z Hugging Face nie miała jednego obrazu testowego (CIMMYT_1,
+      `094dcc90…png`, w wydaniu z Zenodo przypisany przez poprawkę `NAME_FIXES`), więc miała 1382 − 1 = 1381.
+      Liczby ze starych notatek/tekstu policzone na tamtej kopii trzeba zamienić na 1382. Dodatkowo w teście
+      jest para bajtowo identycznych obrazów (Terraref_2, 0 i 1 kłos), pozostawiona, bo nie zmienia liczby
+      obrazów (to dwa wiersze CSV).
 - Pliki: `results/analysis/spojnosc_predykcji.csv`, `results/analysis/predykcje_validation.csv`,
   `results/analysis/predykcje_test.csv` (jeden wiersz na obraz, kolumna `pred_<model>` na model;
   z nich korzystają kolejne notebooki).
@@ -30,14 +29,14 @@
   (44,76; liczona tylko z adnotacji uczących) przewidywana dla każdego obrazu. Dla porównania mediana (45),
   która daje praktycznie to samo.
 - Wynik (MAE, w nawiasie: o ile procent mniejsze od baseline'u; CSRNet = średnia 3 seedów):
-  - **test:** baseline 21,63; CSRNet crop_only 15,26 (−29%); CSRNet geom_scale + cosine 17,65 (−18%);
-    YOLO default 9,71 (−55%); YOLO geom 9,13 (−58%);
-  - **walidacja:** baseline 19,12; CSRNet crop_only 3,85 (−80%); geom_scale + cosine 3,28 (−83%);
-    YOLO 2,68–2,72 (−86%).
-  - Zdanie do pracy: „Na zbiorze testowym CSRNet zmniejsza błąd względem przewidywania średniej
-    ze zbioru uczącego tylko o 18–29%, a YOLO o 55–58%; na walidacji wszystkie modele o 80–86%”.
-  - W grupie 35–54 na teście wszystkie modele mają większe MAE niż baseline (4,84). To artefakt: stała 44,8
-    leży w środku tej grupy. Główne porównanie z baseline'em = wynik łączny (uwaga dopisana w notebooku).
+    - **test:** baseline 21,63; CSRNet crop_only 15,26 (−29%); CSRNet geom_scale + cosine 17,65 (−18%);
+      YOLO default 9,71 (−55%); YOLO geom 9,13 (−58%);
+    - **walidacja:** baseline 19,12; CSRNet crop_only 3,85 (−80%); geom_scale + cosine 3,28 (−83%);
+      YOLO 2,68–2,72 (−86%).
+    - Zdanie do pracy: „Na zbiorze testowym CSRNet zmniejsza błąd względem przewidywania średniej
+      ze zbioru uczącego tylko o 18–29%, a YOLO o 55–58%; na walidacji wszystkie modele o 80–86%”.
+    - W grupie 35–54 na teście wszystkie modele mają większe MAE niż baseline (4,84). To artefakt: stała 44,8
+      leży w środku tej grupy. Główne porównanie z baseline'em = wynik łączny (uwaga dopisana w notebooku).
 - Pliki: `results/analysis/baseline.csv`, `results/analysis/porownanie_z_baseline.csv`.
 - Decyzje i dlaczego: baseline liczony z adnotacji uczących (nie walidacyjnych ani testowych),
   bo tylko to jest uczciwe „zgadywanie bez patrzenia na zdjęcie”. Odniesieniem procentów jest średnia
@@ -49,15 +48,15 @@
   `conf_threshold.json`) i w źródłach Ultralytics 8.4.215. Kontrolnie uruchomiony `predict` na jednym obrazie
   walidacyjnym z odczytem ustawień predyktora.
 - Wynik, cztery wartości do rozdziału „Metoda” (oba warianty YOLO26m):
-  1. **Tryb głowicy: domyślny, czyli głowica one-to-many + zewnętrzne NMS** (`nms=None`, `end2end=False`).
-     Głowicy one-to-one bez NMS (`nms=False`) nie używałyśmy.
-  2. **Próg IoU w NMS: 0,5** przy liczeniu kłosów (domyślna wartość Ultralytics dla `predict`; w kodzie nie
-     podawałyśmy `--iou`). Przy mAP i walidacji w trakcie treningu (wybór `best.pt`) Ultralytics używa
-     domyślnego **0,7** (wartość dla `val`).
-  3. **Rozmiar wejścia `imgsz` = 1024** (trening, liczenie i mAP).
-  4. **Próg pewności do liczenia: 0,22 (default) i 0,19 (geom)**, wybrany na walidacji (najmniejsze MAE,
-     siatka 0,05–0,95 co 0,01) i użyty bez zmian na teście. Predykcje zapisywane od pewności 0,001,
-     `max_det` = 1000; jedna klasa, więc `agnostic_nms` nie ma znaczenia.
+    1. **Tryb głowicy: domyślny, czyli głowica one-to-many + zewnętrzne NMS** (`nms=None`, `end2end=False`).
+       Głowicy one-to-one bez NMS (`nms=False`) nie używałyśmy.
+    2. **Próg IoU w NMS: 0,5** przy liczeniu kłosów (domyślna wartość Ultralytics dla `predict`; w kodzie nie
+       podawałyśmy `--iou`). Przy mAP i walidacji w trakcie treningu (wybór `best.pt`) Ultralytics używa
+       domyślnego **0,7** (wartość dla `val`).
+    3. **Rozmiar wejścia `imgsz` = 1024** (trening, liczenie i mAP).
+    4. **Próg pewności do liczenia: 0,22 (default) i 0,19 (geom)**, wybrany na walidacji (najmniejsze MAE,
+       siatka 0,05–0,95 co 0,01) i użyty bez zmian na teście. Predykcje zapisywane od pewności 0,001,
+       `max_det` = 1000; jedna klasa, więc `agnostic_nms` nie ma znaczenia.
 - Obserwacja (jeden obraz, tylko kontrolnie, nie wynik): w trybie `nms=False` przy tych samych progach
   liczba kłosów zmienia się o 1–3 (25 kłosów: default 23 vs 22, geom 26 vs 23).
 - Pliki: zmieniony `evaluate_yolo.py`. Od teraz `conf_threshold.json` zapisuje faktyczne `iou`, `nms`
@@ -71,11 +70,11 @@
 - Zrobione: konfiguracja `configs/colab_yolo26m_geom_seed43.yaml`. Różni się od `colab_yolo26m_geom.yaml`
   wyłącznie polami `seed: 43` i `run_name: yolo26m_geom_seed43` (sprawdzone porównaniem plików).
 - Reguła zapisana przed treningiem:
-  - trening w Colabie (`notebooks/colab_train_yolo.ipynb`, `ULTRALYTICS_VERSION = "8.4.215"`, jak w seed 42);
-  - `best.pt` według fitness Ultralytics na walidacji; próg pewności do liczenia dobierany na walidacji
-    tego treningu (najmniejsze MAE, siatka 0,05–0,95);
-  - **bez oceny na teście**, dopóki nie będzie kompletu ziaren (wtedy jedna ocena testowa wszystkich naraz);
-  - wynik raportowany jako średnia ± odchylenie z ziaren, bez wybierania „najlepszego ziarna”.
+    - trening w Colabie (`notebooks/colab_train_yolo.ipynb`, `ULTRALYTICS_VERSION = "8.4.215"`, jak w seed 42);
+    - `best.pt` według fitness Ultralytics na walidacji; próg pewności do liczenia dobierany na walidacji
+      tego treningu (najmniejsze MAE, siatka 0,05–0,95);
+    - **bez oceny na teście**, dopóki nie będzie kompletu ziaren (wtedy jedna ocena testowa wszystkich naraz);
+    - wynik raportowany jako średnia ± odchylenie z ziaren, bez wybierania „najlepszego ziarna”.
 - Do uzupełnienia po treningu: sprzęt (GPU z `versions.txt`), czas, liczba epok (wczesne zatrzymanie),
   wynik walidacyjny (MAE, RMSE, mAP) i wybrany próg.
 - Odłożony pomysł: ocena YOLO bez NMS (`nms=False`), opis w notatkach z 23.11, wyżej.
@@ -85,32 +84,32 @@
 - Zrobione: `analysis/03_krzywe_uczenia_csrnet.ipynb`. MAE walidacyjne (co 2 epoki) i strata treningowa,
   crop_only i geom_scale + cosine po 3 seedy; trend w oknach po 10 epok i nachylenie z epok 41–60.
 - Wynik:
-  - crop_only (stały lr): średnie MAE wal. w oknach 31–40 i 51–60 prawie równe (4,69 vs 4,64), duże skoki
-    między ocenami. Średnia seedów spada w 4 ostatnich ocenach (6,1 → 4,1), strata treningowa nadal maleje
-    (ok. −2% / 10 epok). Wynik niejednoznaczny: możliwe lekkie niedotrenowanie, schowane w szumie.
-  - geom_scale + cosine: powolny spadek do końca (4,01 → 3,65), ale lr w końcówce prawie zero, więc
-    wypłaszczenie (3,5–3,8) wymusza harmonogram. Z krzywych nie da się rozstrzygnąć, czy więcej epok pomoże.
-  - Zdanie do pracy: „Krzywe uczenia nie wskazują na wyraźne niedotrenowanie: po ok. 30 epokach błąd
-    walidacyjny zmienia się w granicach wahań między ocenami, a możliwy zysk z dłuższego treningu jest
-    rzędu dziesiątych części kłosa, mały wobec różnicy między walidacją (ok. 3–4) a testem (ok. 15–18)”.
+    - crop_only (stały lr): średnie MAE wal. w oknach 31–40 i 51–60 prawie równe (4,69 vs 4,64), duże skoki
+      między ocenami. Średnia seedów spada w 4 ostatnich ocenach (6,1 → 4,1), strata treningowa nadal maleje
+      (ok. −2% / 10 epok). Wynik niejednoznaczny: możliwe lekkie niedotrenowanie, schowane w szumie.
+    - geom_scale + cosine: powolny spadek do końca (4,01 → 3,65), ale lr w końcówce prawie zero, więc
+      wypłaszczenie (3,5–3,8) wymusza harmonogram. Z krzywych nie da się rozstrzygnąć, czy więcej epok pomoże.
+    - Zdanie do pracy: „Krzywe uczenia nie wskazują na wyraźne niedotrenowanie: po ok. 30 epokach błąd
+      walidacyjny zmienia się w granicach wahań między ocenami, a możliwy zysk z dłuższego treningu jest
+      rzędu dziesiątych części kłosa, mały wobec różnicy między walidacją (ok. 3–4) a testem (ok. 15–18)”.
 - Pliki: `figures/krzywe_uczenia_csrnet.{pdf,png}`, `results/analysis/krzywe_uczenia_trend.csv`.
 - Decyzja na piątek (do potwierdzenia):
-  - priorytet GPU: ziarna YOLO;
-  - jeśli „poprawiony” CSRNet, to jeden czysty eksperyment: geom_scale + cosine na 120 epok
-    (jedyna zmiana: liczba epok, harmonogram cosinusowy rozciągnięty na 120), wybór tylko na walidacji;
-  - większy wycinek odpada, bo crop384 nie pomógł na walidacji (3,94 vs 3,77).
-  - Uwaga: walidacja źle przewidziała kolejność wariantów na teście, więc nawet lepszy wynik walidacyjny
-    nie gwarantuje poprawy na teście.
+    - priorytet GPU: ziarna YOLO;
+    - jeśli „poprawiony” CSRNet, to jeden czysty eksperyment: geom_scale + cosine na 120 epok
+      (jedyna zmiana: liczba epok, harmonogram cosinusowy rozciągnięty na 120), wybór tylko na walidacji;
+    - większy wycinek odpada, bo crop384 nie pomógł na walidacji (3,94 vs 3,77).
+    - Uwaga: walidacja źle przewidziała kolejność wariantów na teście, więc nawet lepszy wynik walidacyjny
+      nie gwarantuje poprawy na teście.
 
 ### 2026-11-23, cd.: czy walidację da się „naprawić”? (notatka do Dyskusji)
 
 - Sprawdzone (na gotowych predykcjach): czy inne miary walidacyjne przewidziałyby kolejność wariantów
   CSRNet na teście (test: crop_only 15,26 < geom_scale + cosine 17,65).
-  - MAE zbalansowane po grupach (średnia z 3 grup): wal. 12,62 vs 6,14, czyli **nadal wskazuje geom** (źle);
-  - MAE uśrednione po domenach: wal. 8,55 vs 4,97, czyli **nadal geom** (źle);
-  - średni błąd względny na obraz (rMAE): wal. 14,5% vs 15,3%, czyli wskazuje crop_only, zgodnie z testem.
-    **Tej miary nie wolno teraz przyjąć jako reguły wyboru**, bo znaleziona po obejrzeniu testu
-    (wybór pod test = przeciek). Można ją najwyżej wspomnieć w Dyskusji jako obserwację.
+    - MAE zbalansowane po grupach (średnia z 3 grup): wal. 12,62 vs 6,14, czyli **nadal wskazuje geom** (źle);
+    - MAE uśrednione po domenach: wal. 8,55 vs 4,97, czyli **nadal geom** (źle);
+    - średni błąd względny na obraz (rMAE): wal. 14,5% vs 15,3%, czyli wskazuje crop_only, zgodnie z testem.
+      **Tej miary nie wolno teraz przyjąć jako reguły wyboru**, bo znaleziona po obejrzeniu testu
+      (wybór pod test = przeciek). Można ją najwyżej wspomnieć w Dyskusji jako obserwację.
 - Wniosek: dla tego testu kolejności nie da się już uczciwie „naprawić”. Przyczyna: walidacja i test to inne
   kontynenty, a walidacja ma inny rozkład liczby kłosów (78% ≤34 vs 38% >54 w teście) i większe kłosy
   (mediana ramki 88 vs 48 px). To znany problem wyboru modelu przy przesunięciu domen; w Dyskusji podać
@@ -127,11 +126,134 @@
 - Hipoteza: geom_scale + cosine po 60 epokach był niedotrenowany (notebook 03 nie rozstrzyga).
 - **Reguła decyzji (zapisana przed treningiem, tylko walidacja)**, odniesienie: geom_scale + cosine 60 epok,
   3 seedy: najlepsze val MAE 3,28 ± 0,05, średnia z 5 ostatnich ocen 3,65 ± 0,05.
-  - „Dłuższy trening pomógł”, jeśli **oba**: najlepsze val MAE < 3,18 **i** średnia z 5 ostatnich ocen < 3,55
-    (czyli poniżej średniej o więcej niż 2 odchylenia między seedami). Wtedy wariant 120 epok staje się
-    głównym CSRNet (i ewentualnie dostaje dodatkowe ziarna).
-  - W przeciwnym razie: „brak dowodu na niedotrenowanie”. Główny CSRNet zostaje bez zmian, a wynik opisuję
-    w pracy jako eksperyment.
-  - Ocena na teście: raz, po podjęciu decyzji, niezależnie od wyniku (do raportu); wynik testu nie zmienia decyzji.
+    - „Dłuższy trening pomógł”, jeśli **oba**: najlepsze val MAE < 3,18 **i** średnia z 5 ostatnich ocen < 3,55
+      (czyli poniżej średniej o więcej niż 2 odchylenia między seedami). Wtedy wariant 120 epok staje się
+      głównym CSRNet (i ewentualnie dostaje dodatkowe ziarna).
+    - W przeciwnym razie: „brak dowodu na niedotrenowanie”. Główny CSRNet zostaje bez zmian, a wynik opisuję
+      w pracy jako eksperyment.
+    - Ocena na teście: raz, po podjęciu decyzji, niezależnie od wyniku (do raportu); wynik testu nie zmienia decyzji.
 - Czas: na T4 ok. 13 h (2× dłużej niż 60 epok), więc kilka sesji Colaba, wznawianie od `last.pt`.
   Uruchomić po zakończeniu `yolo26m_geom_seed43`.
+
+### 2026-11-23/24: drugie ziarno YOLO geom (wynik walidacyjny)
+
+- Zrobione: trening `yolo26m_geom_seed43` w Colabie. Folder z Dysku był zagnieżdżony
+  (`yolo26m_geom_seed43-20261123T224748Z-1-001/yolo26m_geom_seed43`), przeniesiony do `outputs/yolo26m_geom_seed43/`.
+- Konfiguracja: identyczna z `yolo26m_geom` poza `seed: 43` i `run_name` (sprawdzone). Commit treningu 047803e:
+  względem 8a25257 (seed 42) zmienił się tylko zapis metadanych w `evaluate_yolo.py`, kod treningu ten sam.
+- Sprzęt: Tesla T4, Ultralytics 8.4.215, torch 2.14.1+cu130, Python 3.13.16 (jak seed 42).
+- Czas: 6,4 h; 58 epok (wczesne zatrzymanie), `best.pt` z epoki 43.
+- Wynik walidacyjny (seed 43 / seed 42):
+    - próg pewności wybrany na walidacji: **0,19** / 0,19 (NMS IoU 0,5, tryb domyślny z NMS, teraz zapisane w `conf_threshold.json`);
+    - MAE **2,76** / 2,72; RMSE 4,91 / 4,51; średni błąd +0,16 / +0,38;
+    - grupy ≤34 / 35–54 / >54: 2,08 / 3,35 / **14,33** vs 2,15 / 3,49 / 11,04;
+    - UQ_5 20,47 / 14,60; Utokyo_3 4,46 / 4,72;
+    - mAP50 0,940 / 0,938; mAP50-95 0,540 / 0,527.
+    - Wniosek: łączne MAE powtarzalne (różnica 0,04), ale na obrazach gęstych rozrzut między ziarnami jest duży
+      (>54: 11,0 vs 14,3; UQ_5: 14,6 vs 20,5; tylko 54 i 30 obrazów). Wcześniejsza „przewaga geom na gęstych”
+      nad default (13,06) mieści się w tym rozrzucie, więc nie należy jej interpretować bez kolejnych ziaren.
+- Test: **nie uruchamiany** (zgodnie z regułą: po komplecie ziaren, wszystkie naraz). `analysis/common.py: RUNS`
+  jeszcze bez tego modelu, bo nie ma `eval_test`.
+
+## 2026-11-24 (wt)
+
+### Konfiguracja augmentacji YOLO geom vs CSRNet geom_scale
+
+- Zrobione: porównanie faktycznie użytych augmentacji (`outputs/yolo26m_*/args.yaml` i kod Ultralytics 8.4.215)
+  z profilem `geom_scale` CSRNet (`src/dataset.py`). Tabela i lista różnic: `docs/yolo_wybor.md`, sekcja 3.
+- Wynik: **YOLO geom jest wyrównane** z CSRNet geom_scale:
+    - włączone: skala U[0,6; 1,4], odbicie poziome 0,5;
+    - wyłączone: HSV, mosaic, mixup, cutmix, copy-paste;
+    - oba seedy geom mają identyczne ustawienia.
+      Nie da się wyrównać:
+    1. obrotu o 90° (YOLO ma odbicie pionowe, więc 4 zamiast 8 orientacji);
+    2. wejścia (wycinek 256 vs cały obraz 1024);
+    3. pomniejszania (CSRNet bierze większy obszar, YOLO dokleja szare brzegi);
+    4. reguły zostawiania kłosów przy brzegu;
+    5. drobnych augmentacji albumentations (p = 0,01) w YOLO.
+       `auto_augment` i `erasing` w `args.yaml` działają tylko w klasyfikacji, więc w detekcji nie mają efektu.
+- Do sprawdzenia: czy w Colabie było zainstalowane albumentations (linia „albumentations:” w logu treningu).
+- Pojęcia: porównanie praktyczne (każda metoda ze swoim przepisem) vs wyrównane (te same augmentacje).
+
+## 2026-11-27 (pt)
+
+### CSRNet geom_scale + cosine, 120 epok: wynik walidacyjny i decyzja
+
+- Zrobione: trening `csrnet_geom_scale_cosine_ep120` w Colabie (commit ba8003d, seed 42, 120 epok, 60 ocen
+  walidacyjnych). Lokalnie ocena `best.pt` na walidacji: `outputs/csrnet_geom_scale_cosine_ep120/eval_validation/`.
+- **Reguła z 23.11, odniesienie: 60 epok, 3 seedy (3,28 ± 0,05 i 3,65 ± 0,05):**
+    - najlepsze val MAE **2,93** (epoka 84), próg < 3,18: spełnione;
+    - średnia z 5 ostatnich ocen **3,17 ± 0,05** (epoki 112–120), próg < 3,55: spełnione.
+    - **Decyzja: dłuższy trening pomógł.** Wariant 120 epok staje się głównym CSRNet. Docelowo przydałyby się
+      dodatkowe ziarna (teraz tylko seed 42).
+- Wynik walidacyjny (120 epok vs średnia 3 seedów 60 epok):
+    - MAE 2,93 vs 3,28; RMSE 5,17 vs 5,50; średni błąd −1,06 vs −0,45 (trochę więcej zaniżania);
+    - porównanie par obrazów z seed 42: różnica MAE 0,34, 95% CI [0,25; 0,43]; lepszy na 55% obrazów;
+    - grupy ≤34 / 35–54 / >54: **2,30** / 4,06 / 10,83 vs 2,68 / 4,22 / 11,51 (różnica >54 w granicach rozrzutu seedów);
+    - zysk głównie z dużych domen i obrazów rzadkich: Usask_1 **2,97** vs 4,11, Utokyo_2 1,75 vs 2,17;
+      gorzej w małych domenach NAU_1 (5,27 vs 4,64) i UQ_3 (2,90 vs 2,63);
+    - maks. przewidziana liczba 145,7 (bez nasycenia, jak przy 60 epokach).
+- Obserwacja (hipoteza, niesprawdzona): dłuższy trening odrabia głównie „koszt” augmentacji skali na obrazach
+  rzadkich i w Usask_1 (tam geom_scale 60 epok był gorszy od crop_only), nie zmienia wyniku na gęstych.
+- Zastrzeżenia:
+    - 1 seed;
+    - `best.pt` wybierany z 60 ocen zamiast 30, czyli większa szansa na „szczęśliwe” minimum; ale średnia
+      z 5 ostatnich ocen też jest wyraźnie lepsza;
+    - walidacja wcześniej źle przewidziała kolejność wariantów na teście, więc wynik testu może wyglądać inaczej.
+- Test: zgodnie z regułą jedna ocena po decyzji, niezależnie od wyniku. Uruchamiam sama (komenda w czacie).
+- Wniosek do krzywych (notebook 03): przy 60 epokach geom_scale + cosine **był niedotrenowany**. Pytanie
+  rozstrzygnął dopiero ten eksperyment, z samych krzywych 60-epokowych nie dało się tego stwierdzić.
+
+### 2026-11-28: plan pt 27.11, punkt 1: szybki rzut oka na trening 120 epok
+
+- Sprawdzone pliki `outputs/csrnet_geom_scale_cosine_ep120/`:
+    - historia kompletna: epoki 1–120, bez luk i bez duplikatów po wznowieniach; 60 ocen walidacyjnych co 2 epoki;
+    - lr zgodny z harmonogramem cosinusowym na 120 epok (1e-5 → 5,1e-6 w 60. epoce → ok. 0 w 120.),
+      czyli wznowienia nie zepsuły harmonogramu;
+    - `best.pt` z epoki 84 (best_val_mae 2,93), `last.pt` z epoki 120; oba z konfiguracją 120 epok;
+    - commit treningu ba8003d istnieje w repozytorium; łączny czas treningu 13,2 h (T4).
+- Kopie w dwóch miejscach: Dysk Google (źródło, katalog z Colaba) i lokalnie.
+- Test: nieuruchamiany. Walidację (`eval_validation/`) policzyłam wcześniej, wynik i decyzja we wpisie z 27.11.
+
+### 2026-11-28: plan pt 27.11, punkt 2: PLGrid, logowanie i środowisko (instrukcja)
+
+- Zrobione: instrukcja `docs/plgrid.md`, sekcja 1. Fakty z dokumentacji Cyfronetu (docs.hpc.cyfronet.pl):
+    - logowanie i konto: host `athena.cyfronet.pl`; partycja `plgrid-gpu-a100` (A100 40 GB, maks. 48 h);
+      konto `<grant>-gpu-a100`; komendy `hpc-grants` i `hpc-fs`;
+    - przestrzeń dyskowa: `$SCRATCH` czyszczony po 30 dniach, więc dane, kod, venv i wyniki
+      w `$PLG_GROUPS_STORAGE`;
+    - środowisko: instalacja we własnym venv w krótkiej sesji interaktywnej na węźle GPU.
+- Komendy instalacji PyTorcha celowo nie wpisałam: wybór na pytorch.org według sterownika z `nvidia-smi`;
+  cel to wersja jak w Colabie (torch 2.14.1+cu130, ultralytics 8.4.215).
+- Do uzupełnienia przez mnie po zalogowaniu: nazwa grantu, katalog grantu, sterownik/GPU, `env_plgrid.txt`,
+  formuła podziękowania dla PLGrid (nie znaleziona w dokumentacji Cyfronetu).
+- Uzupełnione 28.11: grant `plguavreasearch` (aktywny 2026-11-25 – 2027-11-24, przydział 5000 h GPU),
+  konto do zadań `plguavreasearch-gpu-a100`, grupa `plgguavteam` (członkowie: ja i promotor).
+  Katalog projektu: `$PLG_GROUPS_STORAGE/plgguavteam/<login>/counting-crops`. Katalog nazwany jak grant
+  nie istnieje (błąd „Permission denied”), bo katalog grupy nazywa się jak grupa, nie jak grant.
+
+### 2026-11-28: PLGrid od nowa (mało miejsca na Athenie)
+
+- Problem: `Disk quota exceeded` przy instalacji (pamięć podręczna pip 3,1 GB w `$HOME`) i przerwany `scp` ZIP-a
+  do katalogu grupy. Grant ma przydział tylko na godziny GPU, więc limit dysku grupy jest prawdopodobnie mały.
+- Decyzja: wszystko robocze na `$SCRATCH/counting-crops` (kod, venv, ZIP, dane YOLO, wyniki w trakcie).
+  Wyniki na stałe trzymam na laptopie i na Dysku Google, ściągane po każdym zadaniu. Dane pobiera Athena
+  z Zenodo (`wget`), szybciej niż wysyłanie z laptopa. Ryzyko kasowania po 30 dniach jest akceptowalne,
+  bo ZIP i venv odtwarza się skryptami, a eksperymenty kończą się 13.12.
+- Zrobione: `slurm/train.sh` (uniwersalne zadanie: CSRNet/YOLO, podmiana ścieżek z konfiguracji Colaba,
+  wznawianie, zapis commita i numeru zadania, ocena tylko na walidacji), `slurm/setup_env.sh` (odtworzenie
+  venv; komenda PyTorcha z pliku `slurm/torch_pip.txt`), `slurm/pobierz_wyniki.ps1` (wyniki na laptopa bez
+  `last.pt`), `.gitattributes` (końce linii .sh), instrukcja od nowa: `docs/plgrid.md`.
+- Pamięci podręczne pip / torch / Ultralytics przekierowane na `$SCRATCH` (`PIP_CACHE_DIR`, `TORCH_HOME`,
+  `YOLO_CONFIG_DIR`).
+- Do zrobienia przeze mnie: sprzątanie katalogu grupy (`docs/plgrid.md`, krok 2), kroki 3–5, numer grantu
+  z Portalu PLGrid, potwierdzenie formuły podziękowania.
+
+### 2026-11-28: PLGrid od nowa (mało miejsca na Athenie)
+
+- Może uda się usiąść na serio, we'll try hard, not everything is gonna be alright, but you are gonna make everything alright (mantra), let's go
+- Numer grantu: PLG/2026/020402
+- GPU i sterownik:
+- Grant:
+- Wersje bibliotek: `env_plgrid.txt`
+- commit każdego treningu: git_commit.txt w folderze wyników.

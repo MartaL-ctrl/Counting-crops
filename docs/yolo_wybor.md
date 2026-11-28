@@ -127,3 +127,43 @@ Znane tylko z wyników wyszukiwania - przeczytać przed cytowaniem:
 
 Zbiór danych: David E. i in., *Global Wheat Head Detection 2021: An Improved Dataset for Benchmarking
 Wheat Head Detection Methods*, Plant Phenomics 2021, doi:10.34133/2021/9846158.
+
+## 3. Porównanie augmentacji CSRNet i YOLO (sprawdzone 2026-11-24)
+
+Źródła wartości: CSRNet – `src/dataset.py: AUGMENTATION_PROFILES["geom_scale"]`; YOLO – faktycznie użyte
+ustawienia zapisane przez Ultralytics w `outputs/<run>/args.yaml` (yolo26m_default, yolo26m_geom,
+yolo26m_geom_seed43 – oba seedy geom identyczne); implementacja – `ultralytics/data/augment.py` (8.4.215).
+
+| augmentacja | CSRNet geom_scale | YOLO geom | YOLO default |
+|---|---|---|---|
+| wejście w treningu | losowy wycinek 256 × 256 z obrazu 1024 (1 na obraz na epokę) | cały obraz 1024 × 1024 | cały obraz 1024 × 1024 |
+| skala | s ~ U[0,6; 1,4] | s ~ U[0,6; 1,4] (`scale: 0.4`) | s ~ U[0,5; 1,5] (`scale: 0.5`) |
+| przesunięcie | (położenie wycinka losowe) | ±10% (`translate: 0.1`) | ±10% |
+| odbicie poziome | p = 0,5 | p = 0,5 | p = 0,5 |
+| odbicie pionowe | – (zastępuje je obrót) | p = 0,5 | – |
+| obrót o 90° | k·90°, k ∈ {0, 1, 2, 3} | – (brak w Ultralytics; `degrees: 0`) | – |
+| liczba orientacji | 8 (obrót × odbicie) | 4 (tożsamość, odbicie poziome, pionowe, obrót o 180°) | 2 |
+| zmiany kolorów (HSV) | – | – (`hsv_h/s/v: 0`) | 0,015 / 0,7 / 0,4 |
+| mozaika (mosaic) | – | – (`mosaic: 0`) | 1,0, wyłączana w ostatnich 10 epokach |
+| mixup / cutmix / kopiuj-wklej | – | – (0 / 0 / 0) | – (0 / 0 / 0) |
+| rozmycie, skala szarości, CLAHE (albumentations) | – | p = 0,01 każde, jeśli w środowisku jest albumentations (do sprawdzenia w logu treningu) | jw. |
+| `auto_augment`, `erasing` | – | w `args.yaml` (randaugment, 0,4), ale działają tylko w klasyfikacji – w detekcji bez efektu | jw. |
+
+**Wniosek: YOLO geom jest wyrównane z CSRNet geom_scale** w tym, co da się ustawić: ta sama skala, odbicie
+poziome, brak zmian kolorów, brak mozaiki i mixup. YOLO default to wariant „praktyczny” z domyślnym
+przepisem Ultralytics.
+
+Różnice, których nie da się wyrównać (do rozdziału „Metoda”):
+1. **Obrót o 90°:** Ultralytics go nie ma; zastępują go dwa odbicia, które dają 4 z 8 orientacji
+   (brak obrotów o 90° i 270° oraz ich odbić).
+2. **Wejście:** CSRNet uczy się na wycinkach 256 px, YOLO na całych obrazach 1024 px. Losowe położenie
+   wycinka w CSRNet pełni podobną rolę jak przesunięcie ±10% w YOLO, ale nie jest tym samym.
+3. **Pomniejszanie (s < 1):** CSRNet wycina większy obszar i skaluje go do 256 px, więc nadal widzi same
+   zdjęcie. YOLO pomniejsza cały obraz, a puste brzegi wypełnia szarym kolorem (114, 114, 114).
+4. **Kłosy przy brzegu:** CSRNet zostawia kłos, jeśli jego środek leży w wycinku. YOLO po przekształceniu
+   odrzuca ramki mniejsze niż 2 px albo zachowujące mniej niż 10% pierwotnej powierzchni (`box_candidates`).
+5. **Drobne augmentacje albumentations** (p = 0,01) w YOLO, których CSRNet nie ma. Wpływ znikomy, ale do opisania.
+
+Porównanie **praktyczne** (CSRNet geom_scale vs YOLO default) odpowiada na pytanie, która metoda jest lepsza,
+gdy każdą trenujemy typowym dla niej przepisem. Porównanie **wyrównane** (CSRNet geom_scale vs YOLO geom)
+odpowiada na pytanie, czy różnica wynika z samej metody (mapa gęstości vs detekcja), a nie z innych augmentacji.
