@@ -349,7 +349,7 @@ polach). Cosinus nie obniżył MAE ani na walidacji, ani na teście; dawał tylk
 **Po co:** czy lepszy wynik YOLO „kosztuje” więcej obliczeń.
 
 **Tabele:** `koszt_trening.csv` (czasy z logów), `koszt_pomiar.csv` (parametry, GFLOPs i czas wnioskowania;
-`measure_cost.py`, **do zmierzenia na T4 w Colabie**).
+`measure_cost.py`, T4 w Colabie, 100 zdjęć walidacyjnych, batch 1).
 
 | | CSRNet | YOLO26m |
 |---|---|---|
@@ -357,12 +357,11 @@ polach). Cosinus nie obniżył MAE ani na walidacji, ani na teście; dawał tylk
 | GFLOPs na zdjęcie 1024×1024 | ok. 866 | ok. 175 |
 | trening (T4), jeden przebieg | 6,3–7,0 h (60 epok); 13,2 h (120 epok) | 4,8–6,4 h (39–64 epok, wczesne zatrzymanie) |
 | czas epoki (mediana, T4) | ok. 390 s | ok. 400–440 s |
-| wnioskowanie na zdjęcie (T4) | *do zmierzenia* | *do zmierzenia* |
-
-Kontrolnie (GTX 1050 Ti na laptopie, 1 zdjęcie, nie do raportu): CSRNet ok. 410 ms, YOLO ok. 125 ms sama sieć.
+| wnioskowanie na zdjęcie (T4), cały potok liczenia | **171 ms** (5,9 zdjęcia/s) | **62 ms** (16,1 zdjęcia/s); w tym sieć 51, przygotowanie 9, NMS 1,5 |
 
 **Wniosek (szkic):** YOLO ma trochę więcej parametrów, ale na zdjęciu 1024×1024 wykonuje ok. 5× mniej operacji niż
-CSRNet (CSRNet liczy splotami VGG16 w pełnej rozdzielczości), a trening obu trwa podobnie. Lepszy wynik YOLO nie
+CSRNet (CSRNet liczy splotami VGG16 w pełnej rozdzielczości) i liczy kłosy ok. 2,7× szybciej (62 vs 171 ms na T4),
+a trening obu trwa podobnie. Lepszy wynik YOLO nie
 kosztuje więc więcej obliczeń. Uwaga: czasy treningu nie są wprost porównywalne (CSRNet uczy się na wycinkach 256 px
 i ocenia co 2 epoki, YOLO na całych zdjęciach i ocenia co epokę).
 
@@ -431,7 +430,7 @@ Eksperymenty i analizy:
 - [ ] **YOLO bez NMS** (`nms=False`, głowica one-to-one YOLO26) na tych samych wagach: najpierw tylko walidacja;
       sprawdza, czy NMS usuwa nachodzące kłosy (H2). Analiza dodatkowa.
 - [x] Rozdzielenie augmentacji skali i cosinusa: zrobione 29.11 (sekcja 16a).
-- [ ] Tabela kosztu: parametry i czasy treningu zrobione (sekcja 16b); **czas wnioskowania zmierzyć na T4** (`measure_cost.py`).
+- [x] Tabela kosztu: zrobiona 29.11 (sekcja 16b), z czasem wnioskowania na T4.
 - [ ] Walidacja leave-domain-out (domeny wyłączone z treningu) – tylko jako kierunek dalszych prac (nowe treningi).
 - [ ] Losowanie ważone gęstością w przedziałach co 20 kłosów (tercyle są już zbalansowane) – decyzja, czy w ogóle.
 - [ ] Faster R-CNN – tylko jeśli zostanie dużo czasu GPU.
