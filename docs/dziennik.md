@@ -936,3 +936,16 @@ samodzielnie (sekcja 2.2 i zakończenie).
 **Ocena testowa (decyzja z 29.11: dopiero po komplecie zadań; komplet jest)**: `slurm/test.sh` (jedno zadanie na
 Athenie, 14 modeli: 4 ziarna YOLO26m, 2 ziarna CSRNet 120 epok, 4 × YOLOv8m/11m, 2 × known80, 2 × countloss),
 pobranie samych `eval_test` przez `slurm/pobierz_eval_test.ps1`. Wynik testu nie zmienia żadnej z powyższych decyzji.
+
+### 2026-11-29: trzecia wartość kary za liczbę, λ = 1,0 (reguła przed startem)
+
+- Zrobione: `configs/colab_csrnet_geom_scale_cosine_ep120_countloss1.yaml` (różni się od głównego CSRNet 120 epok
+  wyłącznie `run_name` i `count_loss_weight: 1.0`; sprawdzone porównaniem plików).
+- Po co: λ = 0,01 i 0,1 nie dały poprawy, ale przy λ = 0,1 kara to tylko ok. 8% straty pod koniec treningu
+  (strata 0,63 vs 0,58 bez kary). λ = 1,0 (kara ok. połowa straty) sprawdza silny koniec skali; razem siatka 0 / 0,01 / 0,1 / 1.
+- **Reguła (przed startem, jak dla pozostałych λ):** wybór tylko na walidacji; wariant z karą jest lepszy, jeśli najlepsze val MAE
+  i średnia 5 ostatnich ocen są niższe od odniesienia (120 epok bez kary; teraz 3 ziarna: 2,942 ± 0,012 i 3,161 ± 0,043)
+  o więcej niż 0,1. Jeśli żadna z trzech λ tego nie spełnia: „brak wykrywalnej poprawy z karą za liczbę”.
+  Gdyby spełniało kilka λ, wybieram tę z najniższą średnią 5 ostatnich ocen. Test: jednorazowo dla wszystkich trzech λ,
+  razem z pozostałymi modelami, niezależnie od wyniku; 1 ziarno.
+- Ocena testowa pozostałych modeli przesunięta (decyzja: jedna ocena wszystkich po zakończeniu tego treningu).
