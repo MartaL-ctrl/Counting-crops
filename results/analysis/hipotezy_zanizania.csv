@@ -1,0 +1,17 @@
+hipoteza,model,miara,wartosc,ci_low,ci_high
+H1 rozmiar,CSRNet 120 epok,korelacja rang rozmiar~bias (18 domen),-0.2796697626418988,,
+H1 rozmiar,CSRNet crop_only (3 seedy),korelacja rang rozmiar~bias (18 domen),0.0939112487100103,,
+H1 rozmiar,YOLO26m default,korelacja rang rozmiar~bias (18 domen),0.011351909184726528,,
+H2 zasłanianie,YOLO26m default,"pominięte zasłonięte [%], ≥ 100 kłosów",40.802675585284284,,
+H2 zasłanianie,YOLO26m default,"pominięte niezasłonięte [%], ≥ 100 kłosów",30.906077348066297,,
+H2 zasłanianie,YOLO26m default,"pominięte zasłonięte [%], wszystkie",43.359375,,
+H2 zasłanianie,YOLO26m default,"pominięte niezasłonięte [%], wszystkie",31.518637688198154,,
+H3 ciągnięcie do średniej,CSRNet crop_only (seed 42),"nachylenie, test, wszystkie",0.5519713838678135,0.5205743262799973,0.58071341852275
+H3 ciągnięcie do średniej,CSRNet 120 epok,"nachylenie, test, wszystkie",0.585483863843423,0.5214764376112048,0.6429004646941398
+H3 ciągnięcie do średniej,YOLO26m default,"nachylenie, test, wszystkie",0.8158633510631857,0.7983882322560044,0.8355765306616236
+H3 ciągnięcie do średniej,CSRNet crop_only (seed 42),"nachylenie, test bez KSU i Terraref",0.6601019570665977,0.6371754880397499,0.6841168357255436
+H3 ciągnięcie do średniej,CSRNet 120 epok,"nachylenie, test bez KSU i Terraref",0.8470217433531732,0.8212929238342643,0.8725705268500504
+H3 ciągnięcie do średniej,YOLO26m default,"nachylenie, test bez KSU i Terraref",0.8241827769689314,0.8028369608213092,0.8455957674734647
+H3 ciągnięcie do średniej,CSRNet crop_only (seed 42),"nachylenie, walidacja",0.6460451535541176,0.6136209140091103,0.6864779574528288
+H3 ciągnięcie do średniej,CSRNet 120 epok,"nachylenie, walidacja",0.8924714044803175,0.8609406121472735,0.9247251273792702
+H3 ciągnięcie do średniej,YOLO26m default,"nachylenie, walidacja",0.8543669269440134,0.8328393569115198,0.8812199873967367

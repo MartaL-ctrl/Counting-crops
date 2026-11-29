@@ -1,0 +1,12 @@
+model,run,epoki,czas_treningu_h,gpu,uwagi
+CSRNet,csrnet_crop_only,60,6.34,Tesla T4 (Colab),suma epoch_time_s; z walidacją co 2 epoki
+CSRNet,csrnet_crop_only_seed43,60,6.28,Tesla T4 (Colab),suma epoch_time_s; z walidacją co 2 epoki
+CSRNet,csrnet_crop_only_seed44,60,6.72,Tesla T4 (Colab),suma epoch_time_s; z walidacją co 2 epoki
+CSRNet,csrnet_geom_scale_cosine,60,6.44,Tesla T4 (Colab),suma epoch_time_s; z walidacją co 2 epoki
+CSRNet,csrnet_geom_scale_cosine_seed43,60,6.55,Tesla T4 (Colab),suma epoch_time_s; z walidacją co 2 epoki
+CSRNet,csrnet_geom_scale_cosine_seed44,60,6.98,Tesla T4 (Colab),suma epoch_time_s; z walidacją co 2 epoki
+CSRNet,csrnet_geom_scale_cosine_ep120,120,13.2,Tesla T4 (Colab),suma epoch_time_s; z walidacją co 2 epoki
+YOLO26m,yolo26m_default,39,4.76,Tesla T4,kolumna time z results.csv; walidacja co epokę; wczesne zatrzymanie (patience 15)
+YOLO26m,yolo26m_geom,64,6.39,Tesla T4,kolumna time z results.csv; walidacja co epokę; wczesne zatrzymanie (patience 15)
+YOLO26m,yolo26m_geom_seed43,58,6.38,Tesla T4,kolumna time z results.csv; walidacja co epokę; wczesne zatrzymanie (patience 15)
+YOLO26m,yolo26m_default_seed43,20,0.45,NVIDIA A100-SXM4-40GB,kolumna time z results.csv; walidacja co epokę; wczesne zatrzymanie (patience 15)

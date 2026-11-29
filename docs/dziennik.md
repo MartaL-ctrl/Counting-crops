@@ -670,3 +670,209 @@ samodzielnie (sekcja 2.2 i zakończenie).
 - Uzupełnione 28.11: zapis map/detekcji testowych przeniesiony do Colaba (lokalnie zacinał laptopa):
   `notebooks/colab_save_predictions.ipynb`; `save_predictions.py` dostał opcję `--outputs` (folder modeli na Dysku)
   i pomija porównanie z CSV, gdy pliku nie ma (CSRNet 120 epok oceniany lokalnie; porównanie po pobraniu).
+
+### 2026-11-28: GAME i ujemna masa na teście
+
+- Pliki z Colaba (`maps_test.npz` CSRNet 120 epok, `detections_test.npz` YOLO default) sprawdzone: sumy map
+  identyczne z oceną testową (maks. różnica 0,0; GT 0,0), liczby detekcji YOLO przy progu 0,22 identyczne na 1382/1382.
+- `analysis/11_game_ujemna_masa.ipynb` z `SPLIT = "test"` → `results/analysis/game_test.csv`, `ujemna_masa_test.csv`.
+
+  | test | CSRNet 120 epok | YOLO default | CSRNet / YOLO |
+  |---|---|---|---|
+  | GAME(0) = MAE | 18,55 | 9,71 | 1,91 |
+  | GAME(1), 2 × 2 | 20,51 | 11,40 | 1,80 |
+  | GAME(2), 4 × 4 | 23,07 | 13,63 | 1,69 |
+  | GAME(3), 8 × 8 | 28,22 | 16,73 | 1,69 |
+
+- Wnioski:
+  - YOLO jest lepsze na każdym poziomie siatki, ok. 1,7–1,9 × mniejszy błąd;
+  - inaczej niż na walidacji, na teście przyrost GAME(3)/GAME(0) jest u CSRNet mniejszy (1,52) niż u YOLO (1,72).
+    Duże błędy CSRNet na teście dotyczą całych zdjęć (zapaść w KSU, fałszywe zliczenia w Terraref), więc
+    nie znoszą się w obrębie zdjęcia, a drobniejsza siatka niewiele do nich dodaje. U YOLO część błędów
+    położenia znosi się przy liczeniu na całym zdjęciu;
+  - na walidacji (zdjęcia „łatwe” dla CSRNet) było odwrotnie: dobra suma CSRNet częściowo wynikała ze znoszenia się błędów.
+- Ujemna masa CSRNet na teście: średnio 0,198 kłosa na zdjęcie (mediana 0,107, maks. 3,83 w CIMMYT_1), łącznie 0,52%
+  masy dodatniej. Większa niż na walidacji (0,26%), ale nadal **pomijalna**: nie tłumaczy zaniżania o ok. 11 kłosów.
+
+### 2026-11-28: galeria najpoważniejszych pomyłek (test)
+
+- Zrobione: `analysis/12_galeria_bledow.ipynb` (z zapisanych map i detekcji, bez ponownego uruchamiania modeli) →
+  `figures/galeria_{najgorsze_csrnet,najgorsze_yolo,dobre,terraref}.{pdf,png}`, lista zdjęć z pustą kolumną
+  na moje obserwacje: `results/analysis/galeria_wybor.csv`. Reguła wyboru przed oglądaniem: po 5 najgorszych
+  na model (maks. 2 z jednej domeny), 2 dobre dla obu (≥ 40 kłosów), 6 najgorszych z Terraref dla CSRNet.
+- Wybrane zdjęcia: CSRNet: Terraref #298 (0 kłosów → 321,6), #445 (6 → 269), #454 (0 → 223), #328 (2 → 157),
+  KSU_1 #570 (95 → 0,0); YOLO: UQ_8 #26 (149 → 92), UQ_9 #58 (143 → 89), KSU_2 #651 (110 → 57),
+  Terraref_2 #430 (4 → 56), #433 (0 → 47); dobre: NAU_2 #1165 (43; CSRNet 43,2, YOLO 43), UQ_11 #275 (46; 45,2 / 46).
+- **Terraref:** MAE / RMSE CSRNet: Terraref_1 24,8 / 44,1, Terraref_2 17,4 / 41,6 (16 + 4 zdjęć z błędem > 50).
+  Najgorsze zdjęcia mają 0–15 kłosów i są **wyraźnie jaśniejsze** niż typowe w Terraref (średnia jasność
+  158–206 vs mediana domeny 120), czyli prześwietlone, jasna spękana gleba w pełnym słońcu.
+  Znany duplikat Terraref_2 (#526 i #530; plan podawał inne numery: 98 i 1142) **nie jest** katastrofą
+  (adnotacje 1 i 0, CSRNet 2,3, YOLO 1).
+- Moje obserwacje do porównania z obserwacjami czatu (czat, ocena wzrokowa):
+  - Terraref (#298, #454, #328, #445): CSRNet pokrywa plamkami **teksturę gleby** (grudki, pęknięcia
+    w ostrym słońcu), a nie liście ani kłosy. YOLO też zaznacza grudki gleby, ale kilkanaście–kilkadziesiąt
+    zamiast kilkuset;
+  - KSU_1 #570: gęste, zielone, lekko nieostre kłosy podobne kolorem do liści. Mapa CSRNet **całkowicie pusta**
+    (0 kłosów przy 95), YOLO znajduje 84;
+  - UQ_8 #26, UQ_9 #58: bardzo gęste, dojrzałe, nachodzące na siebie kłosy (widoczna rama kwadratu pomiarowego).
+    Obie metody zaniżają o ok. 30–55. Ramki z adnotacji nachodzą na siebie, więc zasłanianie i rozdzielanie
+    sąsiadów to wspólny problem;
+  - KSU_2 #651: zielone kłosy wśród liści, część małych/częściowo widocznych. Obie metody pomijają ich dużo
+    (YOLO 57, CSRNet 30 przy 110);
+  - Terraref_2 #433: ciemne zdjęcie w cieniu, plamy słońca na glebie. YOLO zaznacza 47 małych ramek na jasnych
+    plamach, CSRNet 21.
+- Wniosek do „skąd błędy”: zawyżanie CSRNet (i w mniejszym stopniu YOLO) w Terraref to liczenie **tła o fakturze
+  podobnej do kłosów** przy prawie pustych kadrach. Zapaść CSRNet w KSU to brak reakcji na zielone, słabo
+  kontrastowe kłosy. Zaniżanie w najgęstszych łanach dotyczy obu metod (nachodzenie kłosów).
+
+### 2026-11-28: trzy hipotezy zaniżania i kalibracja liniowa CSRNet
+
+- Zrobione: `analysis/13_hipotezy_kalibracja.ipynb` → `results/analysis/hipotezy_zanizania.csv`,
+  `results/analysis/kalibracja_csrnet.csv`, `figures/hipoteza_h3_nachylenie.{pdf,png}`.
+- **H1, rozmiar kłosów: nie wspierają.** Korelacja rang rozmiar ~ bias (18 domen): CSRNet 120 epok −0,28
+  (kierunek przeciwny do hipotezy), crop_only +0,09, YOLO +0,01.
+- **H2, zasłanianie (YOLO, dopasowanie ramek IoU ≥ 0,5; „zasłonięty” = IoU z inną ramką GT ≥ 0,3): wspierają
+  częściowo, mały wkład.** Na zdjęciach z ≥ 100 kłosami YOLO pomija 41% kłosów zasłoniętych vs 31% niezasłoniętych
+  (na całym teście 43% vs 32%), więc zasłonięte gubi częściej. Ale takich kłosów jest tylko 2–3%, więc nie
+  tłumaczą większości zaniżania. Uwaga: „pominięte” obejmuje też ramki znalezione, ale przesunięte (IoU < 0,5),
+  więc odsetki są zawyżone. Dla CSRNet (brak ramek) tej hipotezy nie da się sprawdzić tą metodą.
+- **H3, ciągnięcie do średniej: wspierają mocno.** Nachylenie prostej predykcja vs prawda [95% CI]:
+  - test: YOLO 0,82 [0,80; 0,84], CSRNet 120 epok 0,59 [0,52; 0,64], crop_only 0,55 [0,52; 0,58];
+  - test bez KSU i Terraref: YOLO 0,82, CSRNet 120 epok 0,85, crop_only 0,66;
+  - walidacja: YOLO 0,85, CSRNet 120 epok 0,89, crop_only 0,65.
+  Wszystkie < 1, czyli zaniżanie rośnie z liczbą kłosów u wszystkich modeli, najmocniej u crop_only (sufit).
+  Przy 100 kłosach nachylenie 0,82 oznacza ok. 18 kłosów „brakujące” ponad wyraz wolny.
+  Możliwe przyczyny (do Dyskusji): strata MSE, rozkład treningu (średnio 45 kłosów na obraz) i małe wycinki 256 px
+  w treningu CSRNet; nie rozstrzygam ich tutaj.
+- **Kalibracja liniowa CSRNet** (dopasowana na walidacji, zastosowana na teście; walidacja ma tylko 54 zdjęcia > 54):
+  - CSRNet 120 epok: y = 1,036·ŷ → MAE 18,55 → 18,23 (efekt minimalny; > 54: 25,3 → 24,4; ≤ 34: 14,4 → 14,7);
+  - crop_only: y = 1,082·ŷ → MAE 14,96 → **13,38**, > 54: 22,5 → 18,7, ale ≤ 34: 10,7 → 11,4;
+    y = 1,318·ŷ − 8,13 → MAE 13,36, > 54: 16,3, ≤ 34: 13,0.
+  - Wniosek: kalibracja poprawia gęste zdjęcia kosztem rzadkich i niewiele zmienia w modelu z augmentacją skali.
+    Przewagi YOLO (9,7) nie znosi. Analiza dodatkowa (porównanie wyrównane), nie zmienia modeli głównych.
+
+### 2026-11-28: zestawienie wpływu augmentacji
+
+- Zrobione: `analysis/14_augmentacja.ipynb` → `results/analysis/augmentacja_walidacja.csv`,
+  `augmentacja_test.csv`, `augmentacja_domeny_test.csv`, `figures/augmentacja_domeny.{pdf,png}`.
+- **CSRNet, walidacja (jedna zmiana naraz względem crop_only, MAE / MAE > 54):**
+  crop_only (3 ziarna) 3,85 / 31,1; thesis_aug 3,91 / 32,0; **geom_scale 3,13 / 12,3**; cosine 4,19 / 34,0;
+  crop384 3,94 / 30,3; box_kernel 4,26 / 29,2; geom_scale + cosine (3 ziarna) 3,28 / 11,5.
+  Na walidacji pomaga tylko augmentacja geometryczna ze skalą, i to prawie wyłącznie na gęstych zdjęciach
+  (> 54: 31 → 12). Cosinus sam nie pomaga (lepsza stabilność ostatnich epok: ost. 5 ocen 4,25 vs 4,64).
+- **Test (średnia ± sd z 3 ziaren):** crop_only 15,26 ± 0,32; geom_scale + cosine 17,65 ± 0,48; 120 epok 18,55
+  (1 ziarno). Pogorszenie dotyczy zdjęć ≤ 34 (10,3 → 15,2) i 35–54 (10,6 → 13,4); w > 54 bez zmiany (23,2 → 23,2).
+  YOLO: default 9,71, geom 9,13 (po 1 ziarnie na teście; na walidacji 2,72 vs 2,74 z 2 ziaren).
+- **Domeny testowe, CSRNet ΔMAE (geom_scale + cosine − crop_only, 3 pary ziaren):**
+  - pomaga we wszystkich 3 parach: UQ_8 −16,1, UQ_10 −14,5, UQ_9 −11,4, UQ_11 −9,0 (gęste łany UQ), drobnie
+    CIMMYT_2, NAU_2, ARC_1;
+  - szkodzi we wszystkich 3 parach: KSU_1 +15,4, KSU_3 +14,1, KSU_4 +14,0, KSU_2 +6,3, Terraref_1 +11,5,
+    Terraref_2 +4,9, UQ_7 +5,6, Ukyoto_1 +3,4;
+  - rozrzut między ziarnami jest mały w porównaniu ze zmianami, więc kierunek nie jest przypadkiem ziarna.
+- **Związek z rozmiarem kłosów (środa): nie potwierdzony.** Korelacja rang rozmiar ~ ΔMAE CSRNet = +0,37: domeny
+  z najmniejszymi kłosami (UQ_11, UQ_8, UQ_10, 0,52–0,59×) zyskują najwięcej, mimo że leżą poniżej zakresu skali
+  0,6–1,4. Szkoda w KSU (0,70–0,83×) i Terraref (0,59–0,64×) pasuje raczej do wcześniejszych obserwacji: zapaść
+  na zielonych kłosach KSU i fałszywe kłosy na jasnej glebie Terraref. Augmentacja pomaga tam, gdzie problemem
+  był „sufit” na gęstych zdjęciach (UQ), a szkodzi na rzadkich/nietypowych domenach.
+- YOLO geom − default (1 ziarno): pomaga w KSU_4 −5,6, KSU_3 −4,5, ARC_1 −2,1, Ukyoto_1 −2,1; lekko szkodzi
+  w Terraref_2 +1,9, UQ_8 +1,2. Korelacja z rozmiarem −0,65 (pomaga przy większych kłosach). Zmiany są
+  kilkukrotnie mniejsze niż u CSRNet, a warianty YOLO różnią się też mozaiką i HSV, więc to nie ta sama interwencja.
+- Zastrzeżenia: na teście geom_scale + cosine to dwie zmiany naraz (osobny punkt planu); YOLO na teście po jednym
+  ziarnie (ziarna 43/44 z PLGrid dojdą).
+
+### 2026-11-28: protokół pracy CSNet (Li i in. 2024) [sprawdzone 22.11, wpis uzupełniony]
+
+- Źródło: Li Y. i in. (2024), CSNet, Plant Phenomics 6, 0236, doi:10.34133/plantphenomics.0236.
+- Podział GWHD 2021 u nich: **losowy 80/10/10** (5206 / 651 / 652 obrazów), obrazy przeskalowane do **512×512**.
+  Ich test pochodzi więc z tych samych pól co trening („znane pola”). U mnie: oficjalny podział GWC 2021,
+  domeny testowe rozłączne z treningowymi („nowe pola”), pełna rozdzielczość 1024×1024.
+- Ich wyniki: CSRNet MAE 5,88, YOLOv8 8,96 (odwrotna kolejność niż u mnie: YOLO26m 9,71, CSRNet 15,26–18,55).
+- Wniosek: liczb nie da się wprost porównać; inne pytanie badawcze (dopasowanie do znanych pól vs przenoszenie
+  na nowe pola), inna rozdzielczość i inne implementacje. To nie jest błąd CSNet, tylko inny protokół.
+- Bezpośrednio sprawdzi to eksperyment known80 (PLGrid, zadania 3592042/3592043): CSRNet i YOLO na znanych
+  polach (80/20 w domenach treningowych) vs nowe pola, tabela 2×2 rMAE.
+- Do Dyskusji (szkic zdania): „Li i in. [14] uzyskali dla CSRNet MAE 5,88, niższe niż YOLOv8 (8,96), jednak na
+  losowym podziale 80/10/10 i obrazach 512×512, w którym zdjęcia testowe pochodzą z pól obecnych w treningu.
+  W niniejszej pracy test obejmuje wyłącznie pola nieobecne w treningu, co mierzy także przenoszenie modelu
+  na nowe warunki i tłumaczy, dlaczego wyników nie można porównywać wprost.”
+
+### 2026-11-28: kamień milowy: `results/analysis/podsumowanie.md`
+
+- Zrobione: jeden plik ze wszystkimi analizami (notebooki 01–14 i sprawdzenia bez notebooka): po co, tabela/rysunek
+  i jak go czytać, wniosek w 1–2 zdaniach (szkic do przeredagowania), odpowiedź „kiedy, gdzie, dlaczego” w 3 zdaniach,
+  zadania w toku na PLGrid z regułami, lista otwartych sprawdzeń i lista rzeczy do zapisania w pracy.
+- Do zrobienia przeze mnie: przeczytać i przeredagować wnioski własnymi słowami; to szkic rozdziału „Wyniki” i źródło slajdów.
+
+### 2026-11-28: rozdzielenie efektu augmentacji skali i cosinusa (reguła przed użyciem testu)
+
+- Stan: są checkpointy z serii „jedna zmiana naraz” (seed 42, 60 epok): `csrnet_geom_scale` (augmentacja
+  geom_scale, stały lr) i `csrnet_cosine` (bez augmentacji, lr cosinusowy). Razem z `csrnet_crop_only` i
+  `csrnet_geom_scale_cosine` (seed 42) daje to pełny układ 2 × 2: augmentacja (nie/tak) × harmonogram (stały/cosinus).
+- **Użycie testu: analiza po fakcie (post hoc)**, jednorazowa ocena `csrnet_geom_scale` i `csrnet_cosine` na teście.
+  Wyniki niczego nie wybierają: modele główne (CSRNet 120 epok, YOLO26m default) się nie zmieniają, a w pracy
+  analiza jest opisana jako dodatkowa, wykonana po obejrzeniu wyników testu innych wariantów.
+- Co raportuję (ustalone przed oceną): MAE łącznie, w grupach ≤34 / 35–54 / >54 i w rodzinach domen KSU, UQ,
+  Terraref, pozostałe; efekt augmentacji = średnia z (geom_scale − crop_only) i (geom_scale+cos − cosine), efekt
+  cosinusa = średnia z (cosine − crop_only) i (geom_scale+cos − geom_scale), interakcja = różnica tych różnic.
+  Wszystko seed 42 (dla cosine i geom_scale jest tylko ten). Za szum przyjmuję rozrzut ziaren na teście
+  (sd 0,32 crop_only, 0,48 geom_scale+cos): efekt mniejszy niż ok. 1 kłos MAE łącznie traktuję jako nierozstrzygnięty.
+- Notebook: `analysis/15_augmentacja_vs_cosinus.ipynb` (walidacja od razu, test po ocenie).
+
+### 2026-11-29: rozdzielenie augmentacji i cosinusa: wynik częściowy (test `csrnet_geom_scale`)
+
+- Ocena testowa `csrnet_geom_scale` (Colab, jednorazowa, post hoc zgodnie z regułą z 28.11); pliki w
+  `outputs/csrnet_geom_scale/eval_test/`. **`csrnet_cosine` na teście jeszcze brak** (nie było go w pobranych plikach).
+- Test, seed 42 (MAE łącznie / KSU / UQ / Terraref / pozostałe):
+  crop_only 14,96 / 22,4 / 20,4 / 15,9 / 6,1; **geom_scale 17,13** / 33,9 / 9,9 / 23,3 / 6,1;
+  geom_scale+cos 18,19 / 34,4 / 12,0 / 25,2 / 6,6.
+- Augmentacja przy stałym lr (geom_scale − crop_only): **+2,17 MAE**, 95% CI po zdjęciach [1,47; 2,88],
+  po domenach [−2,42; 6,30] (nieistotne po polach). KSU +11,5, Terraref +7,5, UQ −10,5, pozostałe 0.
+- Cosinus przy augmentacji (geom_scale+cos − geom_scale): **+1,07 MAE**, CI po zdjęciach [0,88; 1,26],
+  po domenach [0,27; 1,89]; mały, ale spójny (UQ +2,1, Terraref +1,8, KSU +0,4).
+- Wniosek wstępny: większość pogorszenia na teście (2,2 z 3,2 kłosa) daje sama augmentacja skali, z tym samym wzorem
+  w domenach co w notebooku 14 (zysk w UQ, strata w KSU i Terraref). Cosinus dokłada ok. 1 kłos. Efektu cosinusa
+  bez augmentacji i interakcji nie da się policzyć bez `csrnet_cosine`.
+- Obrazy z błędem > 50: crop_only 28, geom_scale 71, geom_scale+cos 77; maks. predykcja 120,9 / 299,4 / 331,7,
+  czyli fałszywe zliczenia w Terraref pojawiają się już z samą augmentacją.
+
+### 2026-11-29: rozdzielenie augmentacji i cosinusa: wynik pełny (2 × 2)
+
+- Ocena testowa `csrnet_cosine` (Colab, jednorazowa, post hoc); `analysis/15_augmentacja_vs_cosinus.ipynb` →
+  `results/analysis/aug_vs_cos_{validation,test}.csv`, `aug_vs_cos_efekty.csv`.
+- Test, seed 42, MAE (łącznie / KSU / UQ / Terraref / pozostałe):
+
+  | | stały lr | cosinus |
+  |---|---|---|
+  | bez augmentacji | 14,96 (22,4 / 20,4 / 15,9 / 6,1) | 16,49 (20,8 / 23,4 / 21,0 / 7,2) |
+  | geom_scale | 17,13 (33,9 / 9,9 / 23,3 / 6,1) | 18,19 (34,4 / 12,0 / 25,2 / 6,6) |
+
+- Efekty na teście (95% CI po zdjęciach; po domenach):
+  - **augmentacja: +1,94** [1,23; 2,64]; po domenach [−2,67; 6,09], czyli zależy od pól: UQ −10,9, KSU +12,5,
+    Terraref +5,8, pozostałe −0,3;
+  - **cosinus: +1,30** [1,08; 1,51]; po domenach [0,18; 2,60], czyli mniejszy, ale spójny w polach
+    (Terraref +3,5, UQ +2,6, pozostałe +0,8, KSU −0,6);
+  - interakcja: −0,46 [−0,74; −0,19]; po domenach [−1,94; 0,88], czyli praktycznie brak (efekty się sumują).
+  - Na walidacji: augmentacja −0,78 (prawie całość w > 54: −19), cosinus +0,28, interakcja −0,28.
+- **Wniosek:** pogorszenie wariantu geom_scale + cos względem crop_only na teście (+3,2) to suma dwóch efektów:
+  augmentacji skali (ok. +1,9; zysk w gęstych UQ, duża strata w KSU i Terraref) i cosinusa (ok. +1,3; szkodzi
+  prawie wszędzie). Cosinus nie pomógł ani na walidacji (+0,28), ani na teście. Do głównego wariantu trafił, bo
+  dawał stabilniejsze ostatnie epoki (sd 5 ostatnich ocen 0,12 vs 0,85), a nie niższe MAE; do opisania w pracy.
+- Zastrzeżenia: jedno ziarno na komórkę (rozrzut ziaren na teście sd 0,3–0,5, więc oba efekty to kilka odchyleń);
+  analiza po fakcie, nie zmienia modeli głównych.
+- Obrazy z błędem > 50: crop_only 28, cosine 45, geom_scale 71, geom_scale+cos 77; maks. predykcja 120,9 / 158,7 /
+  299,4 / 331,7.
+
+### 2026-11-29: tabela kosztu, zestawienie skali, mail do promotora
+
+- **Koszt:** `results/analysis/koszt_trening.csv` (czasy z `history.csv` / `results.csv`), skrypt `measure_cost.py`
+  (parametry, GFLOPs, czas wnioskowania na 100 zdjęciach walidacyjnych 1024×1024, batch 1, ten sam GPU).
+  - parametry: CSRNet 16,26 M (frontend VGG16 7,64 M); YOLO26m 20,35 M po złączeniu warstw (21,77 M treningowy, 1 klasa);
+  - GFLOPs przy 1024×1024: CSRNet ok. 866, YOLO26m ok. 175 (Ultralytics: 68,1 przy 640 px, × 2,56 = 174);
+  - trening na T4: CSRNet 6,3–7,0 h / 60 epok (13,2 h / 120), YOLO26m 4,8–6,4 h (39–64 epoki);
+  - czas wnioskowania: **do zmierzenia na T4 w Colabie** (test skryptu na GTX 1050 Ti: CSRNet ok. 410 ms, YOLO ok. 125 ms sieć).
+  - Wniosek (szkic): lepszy wynik YOLO nie kosztuje więcej obliczeń (ok. 5× mniej operacji na zdjęcie, podobny czas treningu).
+- **Skala:** GWHD trening 44,8 kłosa na obraz (maks. 129), test 48,8 (maks. 190), mediana √pola ramki 70 / 48 px.
+  ShanghaiTech A 501,4 (maks. 3139), B 123,6 (maks. 578) z MCNN [2] – podane z pamięci czatu, **do sprawdzenia w Tabeli 1**
+  (strona CVF zwróciła 403). Tabela: `results/analysis/podsumowanie.md`, sekcja 16c.
+- **Mail do promotora:** szkic w czacie (29.11), do wysłania przeze mnie z rysunkami `objasnienie_nasycenie.png`
+  i `objasnienie_mapa_gestosci.png`.
