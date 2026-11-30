@@ -21,7 +21,12 @@ FIGURES = ROOT / "figures"
 DATA_ZIP = ROOT / "data" / "raw" / "zenodo" / "gwhd_2021.zip"
 
 # model -> (metoda, wariant, seed); kolejność = kolejność kolumn w tabelach
-RUNS = {
+SPLITS = ("validation", "test")
+
+# Wszystkie modele ocenione na teście (decyzje na walidacji, test raz na model). „Główne” modele porównania:
+# CSRNet geom_scale_cosine_ep120 i YOLO default (YOLO26m), po 3 seedy. Pozostałe: warianty, generacje YOLO,
+# kara za liczbę (countloss) i known80 (trening na 80% zbioru uczącego, eksperyment „znane vs nowe pola”).
+ALL_RUNS = {
     "csrnet_crop_only": ("CSRNet", "crop_only", 42),
     "csrnet_crop_only_seed43": ("CSRNet", "crop_only", 43),
     "csrnet_crop_only_seed44": ("CSRNet", "crop_only", 44),
@@ -29,10 +34,37 @@ RUNS = {
     "csrnet_geom_scale_cosine_seed43": ("CSRNet", "geom_scale_cosine", 43),
     "csrnet_geom_scale_cosine_seed44": ("CSRNet", "geom_scale_cosine", 44),
     "csrnet_geom_scale_cosine_ep120": ("CSRNet", "geom_scale_cosine_ep120", 42),
+    "csrnet_geom_scale_cosine_ep120_seed43": ("CSRNet", "geom_scale_cosine_ep120", 43),
+    "csrnet_geom_scale_cosine_ep120_seed44": ("CSRNet", "geom_scale_cosine_ep120", 44),
+    "csrnet_geom_scale": ("CSRNet", "geom_scale", 42),
+    "csrnet_cosine": ("CSRNet", "cosine", 42),
+    "csrnet_geom_scale_cosine_ep120_countloss001": ("CSRNet", "ep120_countloss_0.01", 42),
+    "csrnet_geom_scale_cosine_ep120_countloss01": ("CSRNet", "ep120_countloss_0.1", 42),
+    "csrnet_geom_scale_cosine_ep120_countloss1": ("CSRNet", "ep120_countloss_1", 42),
+    "csrnet_geom_scale_cosine_ep120_known80": ("CSRNet", "ep120_known80", 42),
     "yolo26m_default": ("YOLO", "default", 42),
+    "yolo26m_default_seed43": ("YOLO", "default", 43),
+    "yolo26m_default_seed44": ("YOLO", "default", 44),
     "yolo26m_geom": ("YOLO", "geom", 42),
+    "yolo26m_geom_seed43": ("YOLO", "geom", 43),
+    "yolo26m_geom_seed44": ("YOLO", "geom", 44),
+    "yolov8m_default": ("YOLO", "yolov8m_default", 42),
+    "yolov8m_geom": ("YOLO", "yolov8m_geom", 42),
+    "yolo11m_default": ("YOLO", "yolo11m_default", 42),
+    "yolo11m_geom": ("YOLO", "yolo11m_geom", 42),
+    "yolo26m_default_known80": ("YOLO", "default_known80", 42),
 }
-SPLITS = ("validation", "test")
+
+
+def _has_both_splits(run: str) -> bool:
+    return all((OUTPUTS / run / f"eval_{s}" / f"predictions_{s}.csv").exists() for s in SPLITS)
+
+
+# do analiz trafiają tylko modele z predykcjami na walidacji i teście (brakujące są wypisywane)
+RUNS = {r: v for r, v in ALL_RUNS.items() if _has_both_splits(r)}
+MISSING_RUNS = [r for r in ALL_RUNS if r not in RUNS]
+if MISSING_RUNS:
+    print("analysis.common: pomijam modele bez predykcji walidacyjnych i testowych:", ", ".join(MISSING_RUNS))
 KEY_COLS = ["index", "image_name", "domain", "true_count", "group"]
 
 

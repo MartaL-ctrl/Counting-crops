@@ -1,4 +1,4 @@
-# Raport z eksperymentów: liczenie kłosów pszenicy (CSRNet i YOLO) – stan na 2026-11-17
+# Raport z eksperymentów: liczenie kłosów pszenicy (CSRNet i YOLO) – stan na 2026-11-17, sekcja 13: stan na 2026-11-30
 
 Praca inżynierska: **„Ocena metody estymacji liczby kłosów pszenicy opartej na mapach gęstości
 z wykorzystaniem uczenia maszynowego”** (AGH, WIEiT; promotor: dr inż. Marcin Pietroń).
@@ -1337,6 +1337,8 @@ def count_metrics(pred: Sequence[float], true: Sequence[float]) -> dict[str, flo
 
 ## 12. Źródła
 
+(Sekcja 13, komplet eksperymentów i wyników do 30.11, jest na końcu dokumentu.)
+
 Metody i augmentacje (podane z pamięci – zweryfikować dane bibliograficzne przed cytowaniem):
 - Li Y., Zhang X., Chen D., *CSRNet: Dilated Convolutional Neural Networks for Understanding the Highly
   Congested Scenes*, CVPR 2018.
@@ -1367,3 +1369,144 @@ YOLO (szczegóły i status przeczytania w `docs/yolo_wybor.md`):
   14:29676, 2024, doi:10.1038/s41598-024-80244-1.
 - *Wheat spike and spikelet detection and counting from high-resolution digital imagery using YOLO with
   Oriented Bounding Boxes*, Scientific Reports, 2026 (mAP a dokładność liczenia).
+
+
+---
+
+## 13. Komplet eksperymentów i wyników (18.11–30.11.2026)
+
+Ta sekcja uzupełnia sekcje 1–11 (stan na 17.11). Szczegóły dzień po dniu: `docs/dziennik.md`; analizy: notebooki
+`analysis/01…16`; zestawienie z wnioskami: `results/analysis/podsumowanie.md`.
+
+### 13.1 Zasady, których się trzymałam
+
+- Każdy eksperyment: jedna zmiana względem modelu odniesienia, **reguła decyzji zapisana w dzienniku przed treningiem**,
+  wybór tylko na walidacji.
+- Zbiór testowy: oceniany raz na model, po decyzji, niezależnie od wyniku; wynik testu nie zmienia decyzji.
+  Wyjątek opisany jako analiza po fakcie (post hoc): układ 2 × 2 augmentacja × harmonogram (13.6), bez wpływu na wybór modeli.
+- Wariant = średnia ± odchylenie z 3 ziaren (42, 43, 44), bez wybierania „najlepszego ziarna”.
+- Porównanie CSRNet z YOLO na tych samych 1382 zdjęciach testowych; MAE/RMSE osobno od mAP.
+
+### 13.2 Treningi i sprzęt
+
+| grupa | modele | sprzęt | czas jednego treningu |
+|---|---|---|---|
+| CSRNet 60 epok (seria wariantów, 3 ziarna crop_only i geom_scale + cos) | 11 | T4 (Colab) | 6,3–7,0 h |
+| CSRNet 120 epok, seed 42 | 1 | T4 (Colab) | 13,2 h |
+| CSRNet 120 epok, seed 43/44; kara za liczbę λ = 0,01 / 0,1 / 1; known80 | 6 | A100 40 GB (PLGrid, Athena) | 3,3–4,2 h |
+| YOLO26m default / geom, seed 42; geom seed 43 | 3 | T4 (Colab) | 4,8–6,4 h |
+| YOLO26m default seed 43/44, geom seed 44; YOLOv8m, YOLO11m (default, geom); YOLO known80 | 8 | A100 (PLGrid) | 0,5–1,2 h |
+
+Biblioteki takie same (torch 2.14.1+cu130, Ultralytics 8.4.215); Python 3.13.16 (Colab) vs 3.13.5 (Athena).
+Każdy trening ma zapisany commit (`git_commit.txt`), na Athenie także numer zadania SLURM (`slurm_info.txt`).
+Kod treningu między commitami różni się tylko fragmentami włączanymi kluczami `count_loss_weight` i `train_indices_file`.
+Grant PLGrid: PLG/2026/020402 (ACK Cyfronet AGH). Infrastruktura: `slurm/train.sh`, `slurm/test.sh`, `docs/plgrid.md`.
+
+### 13.3 Reguły i decyzje (walidacja, 1476 zdjęć)
+
+| eksperyment | reguła (przed startem) | wynik | decyzja |
+|---|---|---|---|
+| CSRNet 120 vs 60 epok | poprawa, jeśli najlepsze MAE < 3,18 i średnia 5 ostatnich < 3,55 (seed 42); potem: różnica średnich > 2 sd (3 ziarna) | 2,942 ± 0,012 vs 3,280 ± 0,052 (ostatnie 5: 3,161 ± 0,043 vs 3,645 ± 0,047) | **120 epok = główny CSRNet** |
+| YOLO26m default vs geom | różnica realna, jeśli > rozrzut ziaren | 2,665 ± 0,107 vs 2,692 ± 0,078 | nie do odróżnienia; **główny = default** (ustalony wcześniej), geom = kontrola |
+| kara za liczbę λ = 0,01 / 0,1 / 1 | lepsza, jeśli oba kryteria < odniesienia − 0,1 | najlepsze 2,99 / 2,88 / 2,96; ostatnie 5: 3,40 / 3,49 / 3,46 (odn. 2,94 i 3,16) | **brak wykrywalnej poprawy**; główny CSRNet bez zmian |
+| generacje YOLO (1 ziarno) | różnice < rozrzutu ziaren YOLO26m = nierozstrzygnięte | v8m 2,70 / 2,79; 11m 3,06 / 3,02; 26m 2,67 / 2,69 | na walidacji v8m ≈ 26m, 11m wstępnie gorszy; główny YOLO bez zmian |
+| known80 | wybór epoki i progu na oficjalnej walidacji | CSRNet 3,03, YOLO 3,14 | ocena na znanych i nowych polach (13.8) |
+
+### 13.4 Wyniki na teście (1382 zdjęcia; średnia ± sd z ziaren)
+
+| model | ziarna | MAE test | RMSE | bias | ≤34 | 35–54 | >54 | MAE wal. |
+|---|---|---|---|---|---|---|---|---|
+| baseline (średnia treningu 44,8) | – | 21,63 | – | – | – | – | – | 19,12 |
+| CSRNet crop_only (60 ep.) | 3 | 15,26 ± 0,32 | 20,49 | −10,4 | 10,3 | 10,6 | 23,2 | 3,85 |
+| CSRNet geom_scale + cos (60 ep.) | 3 | 17,65 ± 0,48 | 28,26 | −8,5 | 15,2 | 13,4 | 23,2 | 3,28 |
+| **CSRNet geom_scale + cos (120 ep.)** | 3 | **17,73 ± 0,77** | 28,52 | −9,9 | 14,0 | 14,1 | 23,9 | 2,94 |
+| **YOLO26m default** | 3 | **9,77 ± 1,33** | 13,09 | −6,5 | 7,4 | 8,7 | 12,6 | 2,66 |
+| YOLO26m geom | 3 | 9,65 ± 0,46 | 13,07 | −7,8 | 7,2 | 8,2 | 12,9 | 2,69 |
+| YOLOv8m default / geom | 1 | 11,52 / 11,35 | | −10,7 / −10,4 | | | 15,7 / 16,0 | 2,70 / 2,79 |
+| YOLO11m default / geom | 1 | 12,87 / 11,84 | | −9,8 / −10,8 | | | 17,6 / 16,5 | 3,06 / 3,02 |
+| CSRNet 120 ep. + kara λ = 0,01 / 0,1 | 1 | 18,99 / 17,92 | | −8,9 / −9,8 | | | 24,2 / 23,7 | 2,99 / 2,88 |
+| CSRNet 120 ep. + kara λ = 1 | 1 | 16,74 | | −12,7 | 10,2 | 14,1 | 24,3 | 2,96 |
+| CSRNet 120 ep. / YOLO26m, 80% treningu | 1 | 18,33 / 11,81 | | −10,9 / −10,3 | | | 24,8 / 18,0 | 3,03 / 3,14 |
+
+Zysk względem baseline'u: CSRNet 120 epok −18%, crop_only −29%, YOLO26m default −55%.
+mAP na teście (IoU NMS 0,7): YOLO26m default 0,728 / 0,354 (mAP50 / mAP50-95, średnia 3 ziaren), geom 0,744 / 0,365;
+YOLOv8m 0,726 / 0,350 i 0,724 / 0,336; YOLO11m 0,655 / 0,304 i 0,715 / 0,348.
+
+Bootstrap w parach (`results/analysis/komplet_bootstrap.csv`; |błąd| uśredniony po ziarnach; 95% CI po domenach, 18 pól):
+- CSRNet 120 ep. − YOLO26m default: **+7,96 [+3,06; +13,25]**, istotne w każdej grupie liczby kłosów;
+- CSRNet crop_only − YOLO26m default: +5,50 [+3,00; +8,13];
+- CSRNet 120 ep. − crop_only: +2,47 [−2,59; +7,17] (nieistotne po domenach);
+- CSRNet 120 − 60 epok: +0,08 [−1,16; +1,26]; YOLO default − geom: +0,12 [−1,48; +1,69] (oba bez różnicy);
+- YOLOv8m − YOLO26m: +1,75 [+0,57; +2,93] (default), +1,70 (geom); YOLO11m − YOLO26m: +3,10 [+1,05; +5,52], +2,19 (wszystkie istotne);
+- kara λ = 0,01 − bez kary: +1,26 [+0,03; +3,17] (gorzej); λ = 0,1: +0,18 [−0,40; +0,96] (bez różnicy); λ = 1: −0,99 [−2,87; +0,61]
+  (po zdjęciach [−1,46; −0,55]; zysk tylko w ≤ 34, kosztem większego zaniżania).
+
+### 13.5 Najważniejsze ustalenia (z uzasadnieniem)
+
+1. **YOLO26m liczy kłosy na nowych polach ok. 1,8 raza dokładniej niż CSRNet** (9,8 vs 17,7 MAE; różnica istotna także przy
+   losowaniu całych pól i w każdej grupie liczby kłosów). Wniosek trzyma się na wszystkich ziarnach obu metod.
+2. **Przewaga YOLO pochodzi głównie z 7 z 18 domen** (KSU_1–4, Terraref_1–2, Ukyoto_1), w których CSRNet jest gorszy we
+   wszystkich ziarnach. W pozostałych 11 domenach (717 zdjęć) MAE jest podobne: CSRNet 120 epok 7,13 ± 0,23, YOLO 7,49 ± 0,55
+   (podział wybrany po obejrzeniu wyników, więc to obserwacja, nie test hipotezy).
+3. **Dwa wzory katastrofalnych błędów CSRNet, stabilne na 3 ziarnach:** zapaść w KSU (80–117 zdjęć z > 40 kłosami przewidzianych
+   poniżej 15; YOLO 0–9) i fałszywe zliczenia na prześwietlonych zdjęciach Terraref z ≤ 15 kłosami (13–17 zdjęć powyżej 50; YOLO 1–4).
+4. **Na znanych polach CSRNet jest dokładniejszy** (13.8): rMAE 7,3% vs 9,6%. Przejście na nowe pola zwiększa błąd CSRNet
+   5,1 ×, YOLO 2,5 ×. To wyjaśnia rozbieżność z literaturą (CSNet, losowy podział: CSRNet lepszy).
+5. **Walidacja nie przewiduje kolejności wariantów CSRNet na teście:** korelacja rang MAE walidacja–test między 7 wariantami
+   CSRNet −0,82 (dla 6 wariantów YOLO +0,89). Walidacja (11 domen, głównie rzadkie zdjęcia, kłosy 88 px) nie zawiera pól
+   podobnych do KSU i Terraref.
+6. **Dłuższy trening CSRNet (120 epok)** poprawił walidację (−0,34, ok. 7 sd), a na teście nie zmienił nic (+0,08 ± ok. 1).
+   Wcześniejsza obserwacja „120 epok gorsze na teście” (seed 42: +0,36) była cechą jednego ziarna.
+7. **Augmentacja skali w CSRNet** pomaga w gęstych polach UQ (−9 do −16 MAE) i szkodzi w KSU i Terraref (+5 do +15), we
+   wszystkich parach ziaren; harmonogram cosinusowy dokłada ok. +1,3 (13.6). W YOLO wariant geom ma odwrotny wzór
+   w domenach (UQ +5 do +6,5, KSU −3 do −6), a łącznie oba warianty YOLO są równe.
+8. **Generacje YOLO:** YOLO26m jest na teście lepszy od YOLOv8m (o ok. 1,7) i YOLO11m (o 2,2–3,1), głównie na zdjęciach
+   z > 34 kłosami; na walidacji v8m ≈ 26m. Przewaga detekcji nad CSRNet nie zależy od generacji (każdy YOLO: 11,3–12,9 < CSRNet 17,7).
+9. **Kara za liczbę w stracie** (sugestia promotora) nie poprawiła ani walidacji, ani testu, ani zaniżania (bias bez zmian lub gorszy).
+10. **Zaniżanie w gęstych łanach** dotyczy wszystkich modeli: nachylenie predykcja vs prawda < 1 na każdym ziarnie
+    (CSRNet 120 epok 0,59–0,65; YOLO26m 0,77–0,88; crop_only 0,54–0,55). Rozmiar kłosów i zasłanianie nie tłumaczą go (notebook 13).
+11. **Zmienność między ziarnami na teście jest dużo większa niż na walidacji:** YOLO26m default 8,46 / 9,71 / 11,13
+    (sd 1,33 vs 0,11 na walidacji), głównie przez KSU (MAE 8,9–20,1). Wynik jednego treningu na nowych polach jest niepewny.
+12. **Koszt:** YOLO26m ma 20,4 M parametrów (CSRNet 16,3 M), ale ok. 5 × mniej operacji (175 vs 866 GFLOPs) i liczy
+    2,7 × szybciej (62 vs 171 ms na zdjęcie, T4).
+
+### 13.6 Augmentacja skali vs harmonogram (analiza po fakcie, seed 42)
+
+| test MAE | stały lr | cosinus |
+|---|---|---|
+| bez augmentacji | 14,96 | 16,49 |
+| geom_scale | 17,13 | 18,19 |
+
+Efekt augmentacji +1,94 (95% CI po domenach [−2,67; 6,09]; zależy od pól), cosinusa +1,30 ([0,18; 2,60]), interakcja −0,46
+(brak). Cosinus nie obniżył MAE ani na walidacji (+0,28), ani na teście; trafił do wariantu głównego ze względu na stabilność
+ostatnich epok (sd 0,12 vs 0,85).
+
+### 13.7 Kara za liczbę (szczegóły)
+
+Strata = MSE map (× 100) + λ · |suma mapy / 100 − liczba kłosów| na wycinek 256 px. Pod koniec treningu kara stanowi ok. 1% (λ = 0,01),
+8% (0,1) i ok. połowę (1,0) straty. Żadna λ nie spełnia reguły; bias walidacyjny −1,18 / −1,26 / −1,28 vs −0,68 bez kary;
+MAE > 54 na walidacji 10,7 / 10,4 / 9,0 vs 9,9 ± 0,8 (w granicach rozrzutu). Końcówka treningu mniej stabilna (sd ostatnich 5 ocen do 0,15).
+Test (raz, po decyzji): 18,99 / 17,92 / 16,74 vs 17,73 ± 0,77. λ = 1 jest na teście lepsza o ok. 1 kłos (nieistotne po domenach): poprawia
+zdjęcia ≤ 34 (−3,8; mniej fałszywych zliczeń w Terraref, 8 zamiast 13–17 zdjęć), ale zwiększa zaniżanie (bias −12,7 vs −9,9). Wyniku testu
+nie używam do wyboru (reguła walidacyjna niespełniona; 1 ziarno).
+
+### 13.8 Znane vs nowe pola (known80)
+
+Podział `splits/known_fields_seed42.json` (`make_split_known_fields.py`): w każdej z 18 domen uczących losowo 80% do treningu
+(2926 zdjęć) i 20% do testu znanych pól (731), seed 42, kontrola duplikatów SHA-256. Modele: główny CSRNet (120 epok) i główny YOLO
+(YOLO26m default), wszystko inne bez zmian; próg YOLO z oficjalnej walidacji.
+
+| rMAE (MAE) | znane pola (731) | nowe pola (oficjalny test, 1382) | wzrost |
+|---|---|---|---|
+| CSRNet | **7,3%** (3,28) | 37,6% (18,33) | 5,1 × |
+| YOLO26m | 9,6% (4,30) | **24,2%** (11,81) | 2,5 × |
+
+YOLO na znanych polach zawyża (bias +3,15): próg pewności z innych pól nie pasuje do pól treningowych. Ograniczenia: 1 ziarno;
+sąsiednie wycinki tego samego zdjęcia mogą trafić do treningu i testu znanych pól (test znanych pól jest przez to łatwiejszy).
+
+### 13.9 Co jest w repozytorium
+
+- notebooki `analysis/01–16` (16: komplet modeli, odporność na ziarna, generacje, kara, known80, domeny z ziarnami);
+- tabele `results/analysis/komplet_*.csv`, rysunki `figures/komplet_*.{pdf,png}` i wcześniejsze (lista w `podsumowanie.md`);
+- skrypty: `save_predictions.py`, `measure_cost.py`, `make_split_known_fields.py`, `slurm/{train,test,setup_env}.sh`,
+  `slurm/{pobierz_wyniki,pobierz_eval_test}.ps1`.

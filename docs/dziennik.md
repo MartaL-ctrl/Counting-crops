@@ -949,3 +949,40 @@ pobranie samych `eval_test` przez `slurm/pobierz_eval_test.ps1`. Wynik testu nie
   Gdyby spełniało kilka λ, wybieram tę z najniższą średnią 5 ostatnich ocen. Test: jednorazowo dla wszystkich trzech λ,
   razem z pozostałymi modelami, niezależnie od wyniku; 1 ziarno.
 - Ocena testowa pozostałych modeli przesunięta (decyzja: jedna ocena wszystkich po zakończeniu tego treningu).
+
+### 2026-11-30: jednorazowa ocena testowa kompletu modeli i ponowna analiza całości
+
+- Test: zadanie SLURM 3595761 (`slurm/test.sh`, commit d45e35b, A100), po zakończeniu treningu λ = 1 (zależność `afterok`).
+  Ocenione raz: YOLO26m default s43/s44, geom s43/s44; CSRNet 120 epok s43/s44; YOLOv8m i YOLO11m (default, geom);
+  known80 (CSRNet, YOLO); kara λ = 0,01 / 0,1 / 1. Pobrane `eval_test` (`slurm/pobierz_eval_test.ps1`) oprócz λ = 1
+  (do pobrania). Kontrola: wszystkie pliki mają te same 1382 zdjęcia, liczby referencyjne i domeny.
+- **λ = 1 (reguła z 29.11):** najlepsze val MAE 2,964, średnia 5 ostatnich 3,456 (sd 0,15) vs odniesienie 2,942 / 3,161 →
+  **reguła niespełniona** dla wszystkich trzech λ: „brak wykrywalnej poprawy z karą za liczbę”.
+- Kod analiz: `analysis/common.py` (lista wszystkich modeli `ALL_RUNS`, do analiz trafiają te z predykcjami walidacyjnymi
+  i testowymi); notebooki 01, 02 przeliczone; 03 z krzywymi 120 epok dla 3 ziaren; 14 z YOLO na 3 ziarnach;
+  nowy `analysis/16_komplet_modeli.ipynb` (tabela wszystkich wariantów, odporność wniosków na ziarna, bootstrap ze średnich
+  z ziaren, generacje YOLO, kara, known80 2 × 2, domeny z ziarnami). Notebooki 04–13 i 15 analizują reprezentantów z seedem 42
+  i ich pliki wejściowe się nie zmieniły, więc nie przeliczałam ich ponownie; ich wnioski sprawdza notebook 16.
+- Wyniki (test, średnia ± sd z 3 ziaren): CSRNet 120 epok 17,73 ± 0,77; YOLO26m default 9,77 ± 1,33 (geom 9,65 ± 0,46);
+  CSRNet crop_only 15,26 ± 0,32, 60 epok 17,65 ± 0,48. Różnica CSRNet 120 − YOLO default +7,96, CI po domenach [+3,06; +13,25].
+  YOLOv8m 11,52 / 11,35, YOLO11m 12,87 / 11,84; kara λ = 0,01 / 0,1: 18,99 / 17,92; known80: CSRNet 18,33, YOLO 11,81.
+- Nowe ustalenia: (1) 120 vs 60 epok na teście bez różnicy (+0,08; wcześniejsze „gorzej” było cechą seeda 42);
+  (2) korelacja rang walidacja–test między wariantami CSRNet −0,82, YOLO +0,89; (3) known80: rMAE znane / nowe pola
+  CSRNet 7,3% / 37,6%, YOLO 9,6% / 24,2% (wzrost 5,1 × vs 2,5 ×); (4) w 7 domenach (KSU, Terraref, Ukyoto_1) CSRNet gorszy we
+  wszystkich ziarnach, w pozostałych 11 równy (MAE 7,13 vs 7,49; obserwacja po fakcie); (5) YOLO26m lepszy od v8m (+1,7) i 11m
+  (+2,2–3,1) na teście, ale każda generacja YOLO lepsza od CSRNet; (6) wzory błędów z seeda 42 (zapaść KSU, fałszywe zliczenia
+  Terraref, nachylenie < 1, szerokie granice Blanda–Altmana) powtarzają się na wszystkich ziarnach; (7) rozrzut ziaren na teście
+  dużo większy niż na walidacji (YOLO sd 1,33 vs 0,11, głównie KSU); (8) YOLO geom vs default: odwrotny wzór domen niż w CSRNet.
+- Dokumenty: `docs/raport_eksperymenty.md` sekcja 13 (komplet eksperymentów, reguł, decyzji i wyników), nowa wersja
+  `results/analysis/podsumowanie.md` (stara: `podsumowanie_wersja_2026-11-29.md`).
+
+### 2026-11-30: kara za liczbę λ = 1 na teście
+
+- Pobrane `eval_test` (zadanie 3595761, commit d45e35b); notebooki 01 (kontrole OK), 02 i 16 przeliczone.
+- Test: MAE **16,74**, bias −12,69; ≤34 / 35–54 / >54: 10,16 / 14,05 / 24,34 (bez kary, 3 ziarna: 17,73 ± 0,77; 13,95 / 14,05 / 23,90;
+  bias −9,92). Różnica −0,99, 95% CI po zdjęciach [−1,46; −0,55], po domenach [−2,87; +0,61] (nieistotne). Zapaść KSU 104 zdjęcia
+  (bez kary 80–117), fałszywe zliczenia 8 (13–17), maks. predykcja 189.
+- Interpretacja: silna kara zmniejsza masę mapy wszędzie: mniej fałszywych zliczeń na prawie pustych zdjęciach Terraref, ale
+  większe zaniżanie; hipoteza „kara zmniejszy zaniżanie w gęstych łanach” nie potwierdzona (> 54 bez poprawy).
+- Decyzja bez zmian: reguła walidacyjna niespełniona dla wszystkich λ; λ = 1 nie zostaje modelem głównym (wybór po teście = przeciek;
+  1 ziarno; różnica ok. 1,3 sd rozrzutu ziaren). Do pracy jako wynik eksperymentu z karą.
