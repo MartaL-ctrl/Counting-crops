@@ -986,3 +986,20 @@ pobranie samych `eval_test` przez `slurm/pobierz_eval_test.ps1`. Wynik testu nie
   większe zaniżanie; hipoteza „kara zmniejszy zaniżanie w gęstych łanach” nie potwierdzona (> 54 bez poprawy).
 - Decyzja bez zmian: reguła walidacyjna niespełniona dla wszystkich λ; λ = 1 nie zostaje modelem głównym (wybór po teście = przeciek;
   1 ziarno; różnica ok. 1,3 sd rozrzutu ziaren). Do pracy jako wynik eksperymentu z karą.
+
+### 2026-11-30: czym różnią się pola, w których YOLO wygrywa (analiza po fakcie)
+
+- Zrobione: `analysis/17_domeny_yolo_vs_csrnet.ipynb` → `results/analysis/domeny_cechy_{obrazu,korelacje,wewnatrz}.csv`,
+  `cechy_zdjec.csv`, `figures/domeny_cechy_vs_przewaga`, `domeny_cechy_grupy`, `domeny_wycinki_ostrosc` (PDF i PNG).
+  Cechy zdjęć (512 px): jasność, kontrast, prześwietlenie, nasycenie, ExG, ostrość (wariancja laplasjanu), ExG i jasność kłos − tło;
+  1382 zdjęcia testowe i 655 uczących. Przewaga YOLO = rMAE CSRNet − rMAE YOLO (3 ziarna). Grupy (7 vs 11) wybrane po teście.
+- Wynik: **ostrość** rozdziela grupy całkowicie (mediany 164–630 vs 1621–3929; ρ = −0,61); wycinki potwierdzają miękkie zdjęcia
+  w KSU, Terraref i Ukyoto_1. Gęstość, rozmiar kłosa, jasność, kraj, faza rozwoju i odległość od treningu nie odróżniają grup.
+  Miękkie zdjęcia są też w 7 domenach uczących, więc samo rozmycie nie jest „nieznane”.
+- Dwa mechanizmy: KSU / Ukyoto_1: zielone kłosy (ExG 0,19–0,31 vs 0,14 w treningu); w KSU bardziej rozmyte zdjęcia i kłosy
+  bardziej zielone od tła → silniejsza zapaść CSRNet (ρ = 0,46 / −0,42; YOLO 0,20 / −0,22). Terraref: prześwietlona gleba
+  (4,6% / 21% pikseli > 235); jaśniejsze zdjęcia → więcej fałszywych zliczeń CSRNet (ρ = 0,57; YOLO 0,23).
+- Hipoteza do Dyskusji: CSRNet opiera gęstość na drobnej teksturze kłosa; YOLO na kształcie obiektu. Propozycja testu bez użycia
+  zbioru testowego: sztuczne rozmycie zdjęć walidacyjnych.
+- Dokumenty: `podsumowanie.md` (sekcja 10a, wnioski A.2 i 24), raport (13.5 pkt 2 i 9, nowa 13.10). Przy okazji poprawione zdania
+  o karze za liczbę (λ = 1 na teście lepsza o ok. 1 kłos, nieistotnie, kosztem zaniżania).

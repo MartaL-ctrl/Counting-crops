@@ -15,13 +15,15 @@ Notebooki: `analysis/01…16`, tabele: `results/analysis/`, rysunki: `figures/` 
 1. **Na nowych polach YOLO26m liczy kłosy ok. 1,8 raza dokładniej niż CSRNet:** MAE 9,8 ± 1,3 vs 17,7 ± 0,8 (3 ziarna
    każdej metody; 1382 zdjęcia testowe). Różnica +8,0 kłosa, 95% CI po domenach [+3,1; +13,3], istotna w każdej grupie liczby kłosów.
 2. **Przewaga pochodzi z części pól.** W 7 z 18 domen (KSU, Terraref, Ukyoto_1) CSRNet jest gorszy we wszystkich ziarnach;
-   w pozostałych 11 domenach obie metody są równie dobre (MAE 7,1 vs 7,5). Obserwacja po fakcie, nie test hipotezy.
+   w pozostałych 11 domenach obie metody są równie dobre (MAE 7,1 vs 7,5). Te 7 pól ma miękkie, mało ostre zdjęcia, a do tego
+   zielone kłosy (KSU, Ukyoto_1) albo prześwietloną glebę (Terraref); gęstość i rozmiar kłosów ich nie wyróżniają (sekcja 10a).
+   Obserwacja po fakcie, nie test hipotezy.
 3. **CSRNet ma dwa wzory katastrofalnych błędów, których YOLO prawie nie ma:** zapaść na zielonych kłosach KSU (80–117 zdjęć
    z > 40 kłosami przewidzianych poniżej 15) i fałszywe zliczenia gleby na prześwietlonych zdjęciach Terraref. Oba na każdym ziarnie.
 4. **Na znanych polach jest odwrotnie:** CSRNet rMAE 7,3% vs YOLO 9,6%. Przejście na nowe pola zwiększa błąd CSRNet 5,1 ×,
    a YOLO 2,5 ×. To godzi mój wynik z literaturą (CSNet: losowy podział, CSRNet lepszy).
 5. **Walidacja nie przewiduje testu dla CSRNet:** kolejność 7 wariantów CSRNet na walidacji jest prawie odwrotna niż na teście
-   (korelacja rang −0,82). Poprawki widoczne na walidacji (augmentacja skali, 120 epok, kara za liczbę) nie poprawiają testu.
+   (korelacja rang −0,82). Poprawki widoczne na walidacji (augmentacja skali, 120 epok) nie poprawiają testu.
 6. **Wszystkie modele zaniżają w gęstych łanach** (nachylenie predykcja vs prawda 0,55–0,88 < 1); rozmiar kłosów i zasłanianie
    tego nie tłumaczą, najlepiej pasuje „ciągnięcie do średniej”.
 7. **YOLO nie kosztuje więcej:** ok. 5 × mniej operacji i 2,7 × szybsze liczenie (62 vs 171 ms na zdjęcie, T4).
@@ -209,6 +211,40 @@ default, średnia i min–max z 3 ziaren; domeny posortowane według gęstości)
 gęste KSU (CSRNet 48–74%, YOLO 23–30%). W 7 domenach (KSU_1–4, Terraref_1–2, Ukyoto_1) CSRNet jest gorszy we wszystkich
 ziarnach. W pozostałych 11 domenach (717 zdjęć) metody są porównywalne: MAE CSRNet 7,13 ± 0,23, YOLO 7,49 ± 0,55;
 w CIMMYT_2, CIMMYT_3, ARC_1 i UQ_9 CSRNet ma średnio niższe rMAE.
+
+---
+
+## 10a. Czym różnią się pola, w których YOLO wygrywa (notebook 17; analiza po fakcie)
+
+**Po co:** w 7 domenach (KSU_1–4, Terraref_1–2, Ukyoto_1) CSRNet jest dużo gorszy od YOLO, w 11 pozostałych porównywalny.
+Szukam cech zdjęć, które odróżniają te grupy. Podział wybrany po obejrzeniu testu, 18 domen: to wskazówki, nie dowód.
+
+**Rysunki:** `domeny_cechy_vs_przewaga.png` (cecha domeny vs przewaga YOLO = rMAE CSRNet − rMAE YOLO, 3 ziarna),
+`domeny_cechy_grupy.png` (rozkład cech: trening / porównywalne / KSU / Terraref / Ukyoto_1),
+**`domeny_wycinki_ostrosc.png`** (wycinek 256 px w pełnej rozdzielczości z każdej domeny; dobry na slajd).
+**Tabele:** `domeny_cechy_obrazu.csv`, `domeny_cechy_korelacje.csv`, `domeny_cechy_wewnatrz.csv`, `cechy_zdjec.csv`.
+
+| cecha (mediana domen) | YOLO wyraźnie lepszy (7) | porównywalne (11) | trening | ρ z przewagą YOLO |
+|---|---|---|---|---|
+| **ostrość** (wariancja laplasjanu) | **164–630** | **1621–3929** | 915 (domeny: 113–2995) | **−0,61** |
+| zieloność kłosów (ExG w ramkach) | 0,20 (KSU 0,19–0,26; Ukyoto 0,31) | 0,11 | 0,14 | +0,29 |
+| prześwietlone piksele | Terraref 4,6% i 21% | 0,2–6,4% | 0,17% | −0,27 |
+| średnio kłosów / rozmiar kłosa / jasność | podobne | podobne | – | −0,11 / −0,03 / +0,04 |
+| kraj, faza rozwoju | US, Japonia; post-flowering, filling, ripening | też post-flowering (CIMMYT, NAU_2, UQ_11) | Europa | – |
+
+**Wewnątrz trudnych domen** (korelacja cechy zdjęcia z błędem ze znakiem, 3 ziarna):
+- Terraref (zawyżanie): jaśniejsze, bardziej prześwietlone zdjęcie → większe fałszywe zliczenia CSRNet (ρ = 0,57; YOLO 0,23);
+- KSU (zaniżanie): bardziej rozmyte zdjęcie → silniejsza zapaść CSRNet (ρ = 0,46; YOLO 0,20); kłosy bardziej zielone od tła →
+  silniejsze zaniżanie CSRNet (ρ = −0,42; YOLO −0,22).
+
+**Wniosek (szkic):** pola, w których YOLO wygrywa, nie są gęstsze ani nie mają mniejszych kłosów, tylko mają **miękkie, mało
+ostre zdjęcia** (wszystkie 7 poniżej 650, wszystkie 11 pozostałych powyżej 1600) i do tego jeden z dwóch problemów: **zielone kłosy
+podobne do liści** (KSU, Ukyoto_1: zaniżanie i zapaść CSRNet) albo **prześwietloną glebę** (Terraref: fałszywe zliczenia CSRNet).
+Miękkie zdjęcia były też w treningu (7 domen europejskich), więc to nie jest „nieznane rozmycie”, tylko rozmycie w połączeniu
+z innym wyglądem kłosów i tła. **Hipoteza do Dyskusji:** CSRNet przewiduje gęstość z drobnej tekstury kłosa (kłoski, ości); na
+miękkim zdjęciu tej tekstury brakuje (zapaść), a ziarnista, jasna gleba ją udaje (fałszywe zliczenia). YOLO uczy się kształtu całego
+obiektu z ramek na pełnym zdjęciu, więc mniej zależy od drobnej tekstury. Test bez zbioru testowego: sztuczne rozmycie zdjęć
+walidacyjnych i porównanie spadku dokładności obu metod.
 
 ---
 
@@ -422,8 +458,8 @@ polach CSRNet też wygrywa, więc wyniki nie są sprzeczne: odpowiadają na ró�
 
 1. **Kiedy:** wszystkie modele zaniżają tym bardziej, im gęstszy łan (nachylenie predykcja vs prawda 0,55–0,88), ale błąd
    względny YOLO jest prawie stały (15–23%), a CSRNet bez augmentacji skali ma sufit ok. 120 kłosów.
-2. **Gdzie:** błędy zależą bardziej od pola niż od gęstości: CSRNet zawodzi na prześwietlonych, prawie pustych zdjęciach Terraref
-   (liczy glebę) i na zielonych kłosach KSU (zapaść), a w 11 z 18 pól jest tak dobry jak YOLO.
+2. **Gdzie:** błędy zależą bardziej od pola niż od gęstości: CSRNet zawodzi na miękkich, mało ostrych zdjęciach, szczególnie
+   z prześwietloną glebą (Terraref: liczy glebę) i z zielonymi kłosami (KSU: zapaść), a w 11 z 18 pól jest tak dobry jak YOLO.
 3. **Dlaczego:** CSRNet gorzej przenosi się na nowe pola (na znanych polach jest lepszy od YOLO, na nowych traci 5 × więcej),
    a walidacja z innych pól nie pozwala tego wykryć ani poprawić.
 
@@ -445,6 +481,8 @@ Eksperymenty (opcjonalne, po referacie albo jako „dalsze prace”):
 - [ ] Ziarna 43/44 dla YOLOv8m i YOLO11m (porównanie generacji na 1 ziarnie; rozrzut YOLO26m na teście sd 1,3).
 - [ ] Próg YOLO dobrany na danych z pól treningowych w known80 (analiza dodatkowa: czy zawyżanie +3 na znanych polach znika).
 - [ ] Walidacja leave-domain-out – kierunek dalszych prac (nowe treningi, inny zbiór uczący).
+- [ ] **Test wrażliwości na rozmycie** (bez treningu i bez zbioru testowego): rozmyć zdjęcia walidacyjne filtrem Gaussa o kilku
+      siłach i porównać spadek MAE CSRNet i YOLO; sprawdza hipotezę z sekcji 10a.
 - [ ] Faster R-CNN – tylko przy dużym zapasie czasu.
 
 Sprawdzenia formalne i źródła:
@@ -481,7 +519,8 @@ Sprawdzenia formalne i źródła:
 **Dyskusja i ograniczenia:**
 - Walidacja nie przewiduje kolejności wariantów na teście (CSRNet: korelacja rang −0,82); przesunięcie domen.
 - known80: CSRNet traci przy przejściu na nowe pola 5 ×, YOLO 2,5 × (1 ziarno, ograniczenia w sekcji 20).
-- Przewaga YOLO skupiona w 7 domenach; podział wybrany po obejrzeniu wyników (obserwacja, nie test).
+- Przewaga YOLO skupiona w 7 domenach o miękkich zdjęciach (zielone kłosy, prześwietlona gleba); podział wybrany po obejrzeniu
+  wyników (obserwacja, nie test); hipoteza „CSRNet zależy od drobnej tekstury” do sprawdzenia testem rozmycia.
 - Duży rozrzut między ziarnami na teście (zwłaszcza YOLO w KSU) – pojedynczy trening nie wystarcza do wniosków.
 - Nachylenie < 1 może częściowo wynikać z błędu adnotacji (błąd w zmiennej objaśniającej rozmywa nachylenie).
 - Możliwe przyczyny ciągnięcia do średniej: strata MSE, rozkład treningu (średnio 45 kłosów), małe wycinki 256 px.

@@ -1447,7 +1447,8 @@ Bootstrap w parach (`results/analysis/komplet_bootstrap.csv`; |błąd| uśrednio
    losowaniu całych pól i w każdej grupie liczby kłosów). Wniosek trzyma się na wszystkich ziarnach obu metod.
 2. **Przewaga YOLO pochodzi głównie z 7 z 18 domen** (KSU_1–4, Terraref_1–2, Ukyoto_1), w których CSRNet jest gorszy we
    wszystkich ziarnach. W pozostałych 11 domenach (717 zdjęć) MAE jest podobne: CSRNet 120 epok 7,13 ± 0,23, YOLO 7,49 ± 0,55
-   (podział wybrany po obejrzeniu wyników, więc to obserwacja, nie test hipotezy).
+   (podział wybrany po obejrzeniu wyników, więc to obserwacja, nie test hipotezy). Te 7 domen wyróżnia mała ostrość zdjęć
+   (13.10), a nie gęstość ani rozmiar kłosów.
 3. **Dwa wzory katastrofalnych błędów CSRNet, stabilne na 3 ziarnach:** zapaść w KSU (80–117 zdjęć z > 40 kłosami przewidzianych
    poniżej 15; YOLO 0–9) i fałszywe zliczenia na prześwietlonych zdjęciach Terraref z ≤ 15 kłosami (13–17 zdjęć powyżej 50; YOLO 1–4).
 4. **Na znanych polach CSRNet jest dokładniejszy** (13.8): rMAE 7,3% vs 9,6%. Przejście na nowe pola zwiększa błąd CSRNet
@@ -1462,7 +1463,9 @@ Bootstrap w parach (`results/analysis/komplet_bootstrap.csv`; |błąd| uśrednio
    w domenach (UQ +5 do +6,5, KSU −3 do −6), a łącznie oba warianty YOLO są równe.
 8. **Generacje YOLO:** YOLO26m jest na teście lepszy od YOLOv8m (o ok. 1,7) i YOLO11m (o 2,2–3,1), głównie na zdjęciach
    z > 34 kłosami; na walidacji v8m ≈ 26m. Przewaga detekcji nad CSRNet nie zależy od generacji (każdy YOLO: 11,3–12,9 < CSRNet 17,7).
-9. **Kara za liczbę w stracie** (sugestia promotora) nie poprawiła ani walidacji, ani testu, ani zaniżania (bias bez zmian lub gorszy).
+9. **Kara za liczbę w stracie** (sugestia promotora) nie poprawiła walidacji (reguła niespełniona dla λ = 0,01 / 0,1 / 1) ani zaniżania
+   (bias gorszy). Na teście λ = 1 była lepsza o ok. 1 kłos (nieistotne po domenach), wyłącznie przez mniej fałszywych zliczeń
+   na rzadkich zdjęciach, kosztem większego zaniżania; wyniku testu nie używam do wyboru.
 10. **Zaniżanie w gęstych łanach** dotyczy wszystkich modeli: nachylenie predykcja vs prawda < 1 na każdym ziarnie
     (CSRNet 120 epok 0,59–0,65; YOLO26m 0,77–0,88; crop_only 0,54–0,55). Rozmiar kłosów i zasłanianie nie tłumaczą go (notebook 13).
 11. **Zmienność między ziarnami na teście jest dużo większa niż na walidacji:** YOLO26m default 8,46 / 9,71 / 11,13
@@ -1510,3 +1513,21 @@ sąsiednie wycinki tego samego zdjęcia mogą trafić do treningu i testu znanyc
 - tabele `results/analysis/komplet_*.csv`, rysunki `figures/komplet_*.{pdf,png}` i wcześniejsze (lista w `podsumowanie.md`);
 - skrypty: `save_predictions.py`, `measure_cost.py`, `make_split_known_fields.py`, `slurm/{train,test,setup_env}.sh`,
   `slurm/{pobierz_wyniki,pobierz_eval_test}.ps1`.
+
+### 13.10 Czym różnią się domeny, w których YOLO wygrywa (notebook 17, analiza po fakcie)
+
+Cechy zdjęć liczone na pomniejszeniu 512 px dla wszystkich 1382 zdjęć testowych i 655 uczących (do 40 na domenę): jasność, kontrast,
+odsetek pikseli > 235, nasycenie, ExG = 2g − r − b, ostrość (wariancja laplasjanu), ExG i jasność w ramkach kłosów minus tło,
+odległość domeny od najbliższej domeny uczącej. Przewaga YOLO = rMAE CSRNet − rMAE YOLO (3 ziarna).
+
+- **Ostrość** jako jedyna wyraźnie odróżnia grupy: mediany 164–630 w 7 domenach z przewagą YOLO, 1621–3929 w 11 pozostałych
+  (ρ = −0,61 na 18 domenach). Wycinki w pełnej rozdzielczości (`figures/domeny_wycinki_ostrosc.png`) pokazują miękkie, nieostre
+  zdjęcia w KSU, Terraref i Ukyoto_1. Miękkie zdjęcia są też w treningu (Rres_1, ULiège, Inrae_1, Arvalis_5/6/8/10).
+- Gęstość, rozmiar kłosa, jasność, kraj i faza rozwoju nie odróżniają grup (|ρ| ≤ 0,11; faza post-flowering w obu grupach).
+- Dwa mechanizmy: KSU i Ukyoto_1 mają bardziej zielone kłosy (ExG 0,19–0,31 vs 0,14 w treningu); w KSU zdjęcia bardziej rozmyte
+  i z kłosami bardziej zielonymi od tła mają silniejszą zapaść CSRNet (ρ = 0,46 i −0,42 z błędem; YOLO 0,20 i −0,22).
+  Terraref ma prześwietloną glebę (4,6% i 21% pikseli > 235 vs 0,17% w treningu; Terraref_1 najdalej od treningu: 10 vs 1–3,5);
+  w Terraref jaśniejsze zdjęcia mają większe fałszywe zliczenia CSRNet (ρ = 0,57; YOLO 0,23).
+- Hipoteza (do Dyskusji, niesprawdzona): CSRNet opiera gęstość na drobnej teksturze kłosa, której brakuje na miękkich zdjęciach
+  i którą udaje ziarnista, jasna gleba; YOLO uczy się kształtu całego obiektu. Możliwy test bez zbioru testowego: sztuczne
+  rozmycie zdjęć walidacyjnych i porównanie spadku MAE obu metod.
