@@ -36,3 +36,9 @@ outputs/
 runs/
 wandb/
 lightning_logs/
+
+# klucze SSH nigdy w repozytorium
+laptop-athena*
+id_ed25519*
+id_rsa*
+*.pem
