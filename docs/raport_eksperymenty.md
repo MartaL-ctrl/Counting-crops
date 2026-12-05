@@ -1451,8 +1451,9 @@ Bootstrap w parach (`results/analysis/komplet_bootstrap.csv`; |błąd| uśrednio
    (13.10), a nie gęstość ani rozmiar kłosów.
 3. **Dwa wzory katastrofalnych błędów CSRNet, stabilne na 3 ziarnach:** zapaść w KSU (80–117 zdjęć z > 40 kłosami przewidzianych
    poniżej 15; YOLO 0–9) i fałszywe zliczenia na prześwietlonych zdjęciach Terraref z ≤ 15 kłosami (13–17 zdjęć powyżej 50; YOLO 1–4).
-4. **Na znanych polach CSRNet jest dokładniejszy** (13.8): rMAE 7,3% vs 9,6%. Przejście na nowe pola zwiększa błąd CSRNet
-   5,1 ×, YOLO 2,5 ×. To wyjaśnia rozbieżność z literaturą (CSNet, losowy podział: CSRNet lepszy).
+4. **Na znanych polach metody są równe** (13.8, 13.11): CSRNet rMAE 7,3%, YOLO 9,6% z progiem z oficjalnej walidacji,
+   7,2% z progiem dobranym na znanych polach. Na nowych polach CSRNet 37,6% vs YOLO 24,2%. To wyjaśnia rozbieżność z literaturą
+   (CSNet, losowy podział).
 5. **Walidacja nie przewiduje kolejności wariantów CSRNet na teście:** korelacja rang MAE walidacja–test między 7 wariantami
    CSRNet −0,82 (dla 6 wariantów YOLO +0,89). Walidacja (11 domen, głównie rzadkie zdjęcia, kłosy 88 px) nie zawiera pól
    podobnych do KSU i Terraref.
@@ -1504,7 +1505,8 @@ Podział `splits/known_fields_seed42.json` (`make_split_known_fields.py`): w ka�
 | CSRNet | **7,3%** (3,28) | 37,6% (18,33) | 5,1 × |
 | YOLO26m | 9,6% (4,30) | **24,2%** (11,81) | 2,5 × |
 
-YOLO na znanych polach zawyża (bias +3,15): próg pewności z innych pól nie pasuje do pól treningowych. Ograniczenia: 1 ziarno;
+YOLO na znanych polach zawyża (bias +3,15): próg pewności z innych pól nie pasuje do pól treningowych. Z progiem dobranym
+krzyżowo na połówkach testu znanych pól YOLO ma rMAE 7,2% (bias +0,18), czyli tyle co CSRNet (13.11, A7). Ograniczenia: 1 ziarno;
 sąsiednie wycinki tego samego zdjęcia mogą trafić do treningu i testu znanych pól (test znanych pól jest przez to łatwiejszy).
 
 ### 13.9 Co jest w repozytorium
@@ -1531,3 +1533,20 @@ odległość domeny od najbliższej domeny uczącej. Przewaga YOLO = rMAE CSRNet
 - Hipoteza (do Dyskusji, niesprawdzona): CSRNet opiera gęstość na drobnej teksturze kłosa, której brakuje na miękkich zdjęciach
   i którą udaje ziarnista, jasna gleba; YOLO uczy się kształtu całego obiektu. Możliwy test bez zbioru testowego: sztuczne
   rozmycie zdjęć walidacyjnych i porównanie spadku MAE obu metod.
+
+### 13.11 Analizy uzupełniające z 5.12 (notebook 18; post hoc, bez treningu)
+
+- **A2, kryteria walidacji:** korelacja rang z MAE testu (9 wariantów CSRNet / 6 detektorów): MAE −0,69 / +0,89; średnia MAE po domenach
+  −0,55 / +0,71; średnia rMAE po domenach −0,71 / +0,60; średnia po 3 grupach −0,52 / +0,20; najgorsza domena −0,52 / +0,09; ważenie
+  udziałem grup w teście −0,52 / +0,09. Żadne kryterium nie naprawia wyboru dla CSRNet; dla YOLO najlepsze jest zwykłe MAE.
+- **A3, nasycenie:** wycinki treningowe crop_only (73 140 losowań) mają mediana 3, p99 8, maks. 17 kłosów; geom_scale p99 13, maks. 33;
+  okna 256 px na UQ_5 mediana 8, 43% powyżej p99 crop_only. Potwierdza wyjaśnienie nasycenia (`figures/uzup_nasycenie_wycinki`).
+- **A4, Terraref:** na zdjęciach z fałszywymi zliczeniami (17; prawda 4, suma mapy 130) 108 kłosów pochodzi z komórek ≥ 0,01; udział tła
+  < 0,01 17% (inne zdjęcia 16–29%). Próg na mapie z walidacji = 0 (każdy próg pogarsza walidację). Fałszywe zliczenia to plamki, nie tło.
+- **A5, ≥ 100 kłosów:** 81 zdjęć; CSRNet − YOLO +0,45, CI po zdjęciach [−1,70; +2,84], po domenach [−3,77; +6,29]: porównywalne.
+- **A7, known80, próg YOLO ze znanych pól** (krzyżowo na połówkach, progi 0,26 / 0,28): rMAE 7,2%, bias +0,18 (z progiem z walidacji 9,6%,
+  +3,15); CSRNet 7,3%. Przewaga CSRNet na znanych polach znika.
+- **A1 (rozmycie walidacji) i A6 (YOLO bez NMS):** `blur_test.py`, `nms_free_eval.py`, `notebooks/colab_extra_analyses.ipynb`; wyniki po Colabie.
+- **Rysunki (5.12):** wspólny styl (`analysis/common.py`: kolory CSRNet niebieski / crop_only fioletowy / YOLO zielony / YOLO geom żółty;
+  bez tytułów wewnątrz rysunków), rysunek augmentacji z wierszem geom_scale (`outputs/figures/dane_augmentacja`), „ramka czy mapa”
+  (`figures/ramka_czy_mapa`, `ramka_czy_mapa_2panele`), przykładowe zdjęcia (`figures/przyklady_zdjec`); notebook 19.

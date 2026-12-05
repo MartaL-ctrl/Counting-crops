@@ -1,0 +1,16 @@
+run,próg tła,zdjęcia,n,prawda (mediana),suma mapy (mediana),suma z komórek ≥ próg (mediana),% sumy mapy z tła (predykcja),% sumy z tła (mapa referencyjna)
+csrnet_geom_scale_cosine_ep120,0.01,"Terraref, fałszywe zliczenia",17,4.0,130.45279,108.44648,16.919582,8.204848
+csrnet_geom_scale_cosine_ep120,0.01,"Terraref, pozostałe",233,19.0,18.235485,13.345511,28.588026,9.158577
+csrnet_geom_scale_cosine_ep120,0.01,KSU,355,57.0,17.595879,12.344191,27.274681,8.895997
+csrnet_geom_scale_cosine_ep120,0.01,UQ,281,78.0,72.644135,61.598095,15.65281,8.335696
+csrnet_geom_scale_cosine_ep120,0.01,pozostałe,496,40.0,34.839767,28.483007,18.163666,9.006153
+csrnet_geom_scale_cosine_ep120,0.02,"Terraref, fałszywe zliczenia",17,4.0,130.45279,78.909615,39.55219,18.179808
+csrnet_geom_scale_cosine_ep120,0.02,"Terraref, pozostałe",233,19.0,18.235485,9.345002,50.770462,19.313618
+csrnet_geom_scale_cosine_ep120,0.02,KSU,355,57.0,17.595879,8.780643,46.735867,18.852468
+csrnet_geom_scale_cosine_ep120,0.02,UQ,281,78.0,72.644135,49.49931,30.33365,18.021463
+csrnet_geom_scale_cosine_ep120,0.02,pozostałe,496,40.0,34.839767,22.47712,33.485,19.094912
+csrnet_geom_scale_cosine_ep120,0.05,"Terraref, fałszywe zliczenia",17,4.0,130.45279,10.681518,90.3858,48.166893
+csrnet_geom_scale_cosine_ep120,0.05,"Terraref, pozostałe",233,19.0,18.235485,2.1517231,89.59527,49.76977
+csrnet_geom_scale_cosine_ep120,0.05,KSU,355,57.0,17.595879,2.5387735,83.77228,49.129597
+csrnet_geom_scale_cosine_ep120,0.05,UQ,281,78.0,72.644135,19.784323,69.68751,47.95127
+csrnet_geom_scale_cosine_ep120,0.05,pozostałe,496,40.0,34.839767,9.435652,73.487114,49.308502

@@ -1003,3 +1003,22 @@ pobranie samych `eval_test` przez `slurm/pobierz_eval_test.ps1`. Wynik testu nie
   zbioru testowego: sztuczne rozmycie zdjęć walidacyjnych.
 - Dokumenty: `podsumowanie.md` (sekcja 10a, wnioski A.2 i 24), raport (13.5 pkt 2 i 9, nowa 13.10). Przy okazji poprawione zdania
   o karze za liczbę (λ = 1 na teście lepsza o ok. 1 kłos, nieistotnie, kosztem zaniżania).
+
+### 2026-12-05: analizy uzupełniające A1–A7 i rysunki C1–C4 (post hoc, bez treningu)
+
+- Bezpieczeństwo (potwierdzone 5.12): wyciekły klucz SSH `laptop-athena` usunięty z Portalu PLGrid i z `authorized_keys`, pliki usunięte z repo
+  (wpisane do `.gitignore`); nowy klucz `laptop-athena2` poza repozytorium (`~/.ssh`), wpis w `~/.ssh/config`.
+- Kod: `blur_test.py` (predykcje na rozmytej walidacji; kontrola σ = 0 zgodna z oceną co do 0,0000), `nms_free_eval.py` (YOLO26 bez NMS,
+  głowica one-to-one potwierdzona), `notebooks/colab_extra_analyses.ipynb` (A1, A6, mapy CSRNet s43/s44), `analysis/18_analizy_uzupelniajace.ipynb`,
+  `analysis/19_rysunki_dodatkowe.ipynb`; wspólny styl rysunków w `analysis/common.py` i `make_figures.py` (bez tytułów wewnątrz, stałe kolory).
+- **A2:** żadne kryterium walidacyjne (po domenach, po grupach, najgorsza domena, ważenie grupami testu) nie przewiduje kolejności wariantów
+  CSRNet na teście (ρ od −0,48 do −0,71); dla YOLO najlepsze zwykłe MAE (+0,89).
+- **A3:** wycinki treningowe crop_only: p99 = 8 kłosów, maks. 17; okna 256 px na UQ_5: mediana 8, 43% powyżej p99 → potwierdza nasycenie.
+- **A4:** fałszywe zliczenia w Terraref to plamki (108 ze 130 z komórek ≥ 0,01), nie tło; próg na mapie z walidacji = 0. Seed 42 (43/44 po Colabie).
+- **A5:** ≥ 100 kłosów (81 zdjęć): CSRNet − YOLO +0,45, CI po domenach [−3,77; +6,29]: porównywalne.
+- **A7 (zmienia wniosek):** known80 z progiem YOLO dobranym krzyżowo na znanych polach: YOLO rMAE 7,2% (bias +0,18) vs CSRNet 7,3%.
+  Na znanych polach metody są równe; przewaga CSRNet wynikała z progu YOLO z innych pól. Poprawione: podsumowanie (A.4, 20, 23, 24, 27),
+  raport (13.5 pkt 4, 13.8, nowa 13.11).
+- **Rysunki:** C1 „ramka czy mapa” (NAU_2 #1165: adnotacje 43, YOLO 43, CSRNet 43,3), C3 augmentacja z wierszem geom_scale, C4 przykładowe zdjęcia
+  (bez kłosów, najgęstsze 190, prześwietlone, ciemne, nieostre, trzy fazy), C2 wszystkie rysunki przegenerowane we wspólnym stylu.
+- Do zrobienia: A1 i A6 (Colab, ok. 2 h), A4 dla ziaren 43/44.

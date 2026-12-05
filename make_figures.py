@@ -57,6 +57,13 @@ WIDTH = 6.3  # [cal] szerokość kolumny tekstu A4 z marginesami 2,5 cm
 
 
 def save(fig: plt.Figure, name: str) -> None:
+    """Zapis PDF + PNG. Bez tytułów wewnątrz rysunku (opis jest w podpisie w pracy): usuwa tytuł całego rysunku
+    i tytuł osi, gdy rysunek ma jeden panel; tytuły paneli przy kilku panelach zostają."""
+    if fig._suptitle is not None:
+        fig._suptitle.set_visible(False)
+    main = [a for a in fig.axes if a.get_label() != "<colorbar>"]
+    if len(main) == 1:
+        main[0].set_title("")
     OUT.mkdir(parents=True, exist_ok=True)
     for ext in ("pdf", "png"):
         fig.savefig(OUT / f"{name}.{ext}")
@@ -229,28 +236,40 @@ def fig_density_example(zip_path: Path, dfs: dict[str, pd.DataFrame]) -> None:
 
 
 def fig_augmentation(zip_path: Path, dfs: dict[str, pd.DataFrame]) -> None:
-    """Ten sam losowy wycinek bez i z profilem thesis_aug (odbicie, jasność, kontrast) + mapy."""
+    """Ten sam wycinek (to samo ziarno losowania) bez augmentacji i z profilami thesis_aug oraz geom_scale, z mapami.
+
+    thesis_aug: odbicie, jasność, kontrast. geom_scale: losowa skala s ~ U[0,6; 1,4] (obszar 256/s px przeskalowany
+    do 256 px), odbicie i obrót o 90°. Przy geom_scale położenie wycinka zależy od wylosowanej skali, więc kadr
+    może się różnić od pozostałych wierszy.
+    """
     df = dfs["train"]
     idx = [int(i) for i in df.index[(df["count"] >= 40) & (df["count"] <= 60)][:3]]
-    plain = GWHDDensityDataset(zip_path, "train", sigma=SIGMA, crop_size=256, indices=idx, augmentation="crop_only")
-    aug = GWHDDensityDataset(zip_path, "train", sigma=SIGMA, crop_size=256, indices=idx, augmentation="thesis_aug")
-    fig, axes = plt.subplots(2, 3, figsize=(WIDTH, 4.4))
+    names = ["crop_only", "thesis_aug", "geom_scale"]
+    labels = {"crop_only": "bez augmentacji\n(crop_only)", "thesis_aug": "odbicie, jasność,\nkontrast (thesis_aug)",
+              "geom_scale": "skala, odbicie,\nobrót (geom_scale)"}
+    ds = {n: GWHDDensityDataset(zip_path, "train", sigma=SIGMA, crop_size=256, indices=idx, augmentation=n) for n in names}
+    fig, axes = plt.subplots(3, 3, figsize=(WIDTH, 6.6))
     for k in range(3):
         # dla przejrzystości rysunku wybieramy ziarno, przy którym thesis_aug odbija wycinek
         for seed in range(1000 + 50 * k, 1050 + 50 * k):
-            np.random.seed(seed)
-            a = plain[k]
-            np.random.seed(seed)
-            b = aug[k]
+            samples = {}
+            for n in names:
+                np.random.seed(seed)
+                samples[n] = ds[n][k]
+            a, b = samples["crop_only"], samples["thesis_aug"]
             if a["count"] > 0 and not np.array_equal(a["density"].numpy(), b["density"].numpy()):
                 break
-        for row, (s, name) in enumerate([(a, "crop_only"), (b, "thesis_aug")]):
+        for row, n in enumerate(names):
+            s = samples[n]
             ax = axes[row, k]
             ax.imshow(denormalize(s["image"]))
             overlay(ax, s["density"][0].numpy(), extent=(0, 256, 256, 0))
-            ax.set_title(f"{name}\nliczba kłosów {s['count']:.0f}, suma mapy {pl(s['density'].sum(), 2)}",
-                         fontsize=7.5)
+            cnt = int(s["count"])
+            word = "kłos" if cnt == 1 else ("kłosy" if cnt % 10 in (2, 3, 4) and cnt % 100 not in (12, 13, 14) else "kłosów")
+            ax.set_title(f"{cnt} {word}, suma mapy {pl(s['density'].sum(), 2)}", fontsize=7.5)
             image_axes(ax)
+            if k == 0:
+                ax.set_ylabel(labels[n], fontsize=8)
     fig.tight_layout()
     save(fig, "dane_augmentacja")
 

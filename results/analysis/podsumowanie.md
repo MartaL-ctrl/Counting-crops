@@ -20,8 +20,9 @@ Notebooki: `analysis/01…16`, tabele: `results/analysis/`, rysunki: `figures/` 
    Obserwacja po fakcie, nie test hipotezy.
 3. **CSRNet ma dwa wzory katastrofalnych błędów, których YOLO prawie nie ma:** zapaść na zielonych kłosach KSU (80–117 zdjęć
    z > 40 kłosami przewidzianych poniżej 15) i fałszywe zliczenia gleby na prześwietlonych zdjęciach Terraref. Oba na każdym ziarnie.
-4. **Na znanych polach jest odwrotnie:** CSRNet rMAE 7,3% vs YOLO 9,6%. Przejście na nowe pola zwiększa błąd CSRNet 5,1 ×,
-   a YOLO 2,5 ×. To godzi mój wynik z literaturą (CSNet: losowy podział, CSRNet lepszy).
+4. **Na znanych polach metody są równe, na nowych nie:** CSRNet rMAE 7,3%, YOLO 9,6% z progiem z oficjalnej walidacji
+   i 7,2% z progiem dobranym na znanych polach (A7). Na nowych polach CSRNet 37,6% vs YOLO 24,2%: CSRNet traci przy
+   przejściu na nowe pola wyraźnie więcej. To godzi mój wynik z literaturą (CSNet: losowy podział).
 5. **Walidacja nie przewiduje testu dla CSRNet:** kolejność 7 wariantów CSRNet na walidacji jest prawie odwrotna niż na teście
    (korelacja rang −0,82). Poprawki widoczne na walidacji (augmentacja skali, 120 epok) nie poprawiają testu.
 6. **Wszystkie modele zaniżają w gęstych łanach** (nachylenie predykcja vs prawda 0,55–0,88 < 1); rozmiar kłosów i zasłanianie
@@ -411,8 +412,9 @@ większy niż na walidacji** (YOLO: sd 1,33 vs 0,11), głównie przez KSU; wynik
 | CSRNet 120 epok | **7,3%** (3,28) | 37,6% (18,33) | 5,1 × |
 | YOLO26m default | 9,6% (4,30) | **24,2%** (11,81) | 2,5 × |
 
-**Wniosek:** na znanych polach CSRNet jest dokładniejszy od YOLO, na nowych odwrotnie: **CSRNet traci przy przejściu na nowe pola
-dwa razy więcej niż YOLO**. To wyjaśnia, dlaczego w literaturze na losowym podziale wygrywa CSRNet. Zastrzeżenia: 1 ziarno;
+**Wniosek:** na znanych polach CSRNet jest dokładniejszy od YOLO z progiem z oficjalnej walidacji, ale z progiem dobranym na znanych
+polach (A7, sekcja 25a) metody są równe (7,3% vs 7,2%); na nowych YOLO jest wyraźnie lepszy: **CSRNet traci przy przejściu na nowe
+pola wyraźnie więcej niż YOLO**. To wyjaśnia, dlaczego w literaturze na losowym podziale wygrywa CSRNet. Zastrzeżenia: 1 ziarno;
 YOLO na znanych polach zawyża (bias +3,15), bo próg pewności dobrano na oficjalnej walidacji (innych polach); sąsiednie wycinki
 jednego zdjęcia mogą trafić do treningu i testu znanych pól.
 
@@ -450,7 +452,7 @@ pikseli (mediana 48–70 px), więc detektor może je rozdzielić. To jedno z wy
 
 CSNet: CSRNet MAE 5,88, YOLOv8 8,96 na **losowym** podziale 80/10/10 (5206/651/652) i zdjęciach 512×512 (test z pól obecnych
 w treningu). U mnie: oficjalny podział (nowe pola). Eksperyment known80 (sekcja 20) pokazuje na moich danych, że na znanych
-polach CSRNet też wygrywa, więc wyniki nie są sprzeczne: odpowiadają na różne pytania.
+polach CSRNet dorównuje YOLO (lub go wyprzedza przy progu YOLO z innych pól), więc wyniki nie są sprzeczne: odpowiadają na różne pytania.
 
 ---
 
@@ -460,8 +462,55 @@ polach CSRNet też wygrywa, więc wyniki nie są sprzeczne: odpowiadają na ró�
    względny YOLO jest prawie stały (15–23%), a CSRNet bez augmentacji skali ma sufit ok. 120 kłosów.
 2. **Gdzie:** błędy zależą bardziej od pola niż od gęstości: CSRNet zawodzi na miękkich, mało ostrych zdjęciach, szczególnie
    z prześwietloną glebą (Terraref: liczy glebę) i z zielonymi kłosami (KSU: zapaść), a w 11 z 18 pól jest tak dobry jak YOLO.
-3. **Dlaczego:** CSRNet gorzej przenosi się na nowe pola (na znanych polach jest lepszy od YOLO, na nowych traci 5 × więcej),
+3. **Dlaczego:** CSRNet gorzej przenosi się na nowe pola (na znanych polach jest równie dobry jak YOLO, na nowych dużo gorszy),
    a walidacja z innych pól nie pozwala tego wykryć ani poprawić.
+
+---
+
+## 25a. Analizy uzupełniające z 5.12 (notebook 18; post hoc, bez treningu)
+
+Wszystkie po obejrzeniu wyników testu: w pracy jako analizy uzupełniające, nie zmieniają modeli głównych.
+**Tabele:** `uzup_*.csv`; **rysunki:** `uzup_nasycenie_wycinki.png` (A3), `uzup_rozmycie_walidacji.png` (A1, po Colabie).
+
+**A2. Czy inne kryterium walidacyjne przewidziałoby kolejność na teście?** Dla 9 wariantów CSRNet i 6 detektorów
+(średnie z ziaren) korelacja rang kryterium walidacyjnego z MAE testowym:
+
+| kryterium na walidacji | CSRNet | YOLO |
+|---|---|---|
+| MAE (zwykłe) | −0,69 | **+0,89** |
+| średnia MAE po domenach | −0,55 | +0,71 |
+| średnia rMAE po domenach | −0,71 | +0,60 |
+| średnia MAE po 3 grupach liczby kłosów | −0,52 | +0,20 |
+| MAE najgorszej domeny | −0,52 | +0,09 |
+| MAE ważone udziałem grup w teście | −0,52 | +0,09 |
+
+Wniosek: **żadne z prostych kryteriów nie naprawia wyboru dla CSRNet** (wszystkie ujemne; każde wskazuje wariant z karą
+za liczbę, na teście 16,7–17,9, a najlepszy na teście crop_only 15,3). Dla YOLO najlepiej działa zwykłe MAE. Problem nie leży
+w ważeniu walidacji, tylko w tym, że walidacja nie zawiera pól podobnych do KSU i Terraref. (Przy 9 zamiast 7 wariantów
+CSRNet korelacja zwykłego MAE wynosi −0,69 zamiast −0,82.)
+
+**A3. Wyjaśnienie nasycenia.** Liczba kłosów w wycinku 256 × 256 px losowanym jak w treningu:
+crop_only mediana 3, p99 = 8, maks. 17; geom_scale p99 = 13, maks. 33. W oknach 256 × 256 najgęstszych zdjęć walidacyjnych
+(UQ_5) mediana 8, a 43% okien ma więcej kłosów niż 99% wycinków treningowych crop_only (w teście > 100 kłosów: 34%).
+Wniosek: **model bez augmentacji skali prawie nie widział w treningu tak gęstych wycinków**, co potwierdza wyjaśnienie
+nasycenia; augmentacja skali wydłuża ogon rozkładu (6,5% wycinków powyżej 8 kłosów zamiast 1%).
+
+**A4. Fałszywe zliczenia w Terraref: plamki, nie tło.** Na 17 zdjęciach Terraref z ≤ 15 kłosami i predykcją > 50
+(seed 42): mediana prawdy 4, sumy mapy 130, z czego 108 pochodzi z komórek ≥ 0,01 (wyraźne plamki); udział tła
+(< 0,01) 17%, podobny jak na innych zdjęciach (16–29%). Próg na mapie dobrany na walidacji = 0 (każdy próg > 0 od razu
+pogarsza walidację: 2,91 → 3,45 przy 0,002), więc progowanie nie pomaga. Wniosek: **CSRNet tworzy na jasnej glebie
+plamki podobne do kłosów**, a nie rozmyte tło; hipoteza „brak progu” odrzucona. (Ziarna 43/44 po zapisaniu map w Colabie.)
+
+**A5. Zdjęcia z ≥ 100 kłosami** (81 zdjęć, 3 ziarna): CSRNet 21,1 / 15,7 / 18,7, YOLO 20,7 / 21,1 / 12,3; różnica
++0,45, 95% CI po zdjęciach [−1,70; +2,84], po domenach [−3,77; +6,29]. Obie metody zaniżają (bias −17,9 i −15,7).
+Wniosek: **w najgęstszych łanach metody są porównywalne**.
+
+**A7. known80 z progiem YOLO dobranym na znanych polach** (walidacja krzyżowa na połówkach testu znanych pól):
+YOLO rMAE 9,6% → **7,2%** (bias +3,15 → +0,18), CSRNet 7,3%. Wniosek: **przewaga CSRNet na znanych polach wynikała
+z progu YOLO dobranego na innych polach; przy progu z tych samych pól metody są równe.** Na nowych polach CSRNet nadal
+traci dużo więcej (37,6% vs 24,2%; wzrost względem znanych pól 5,1 × vs 3,4 ×).
+
+**A1 i A6** (test rozmycia, YOLO bez NMS): po uruchomieniu `notebooks/colab_extra_analyses.ipynb`.
 
 ---
 
@@ -479,7 +528,7 @@ Eksperymenty (opcjonalne, po referacie albo jako „dalsze prace”):
       skali szkodzi w KSU/Terraref niezależnie od rozmiaru kłosów, więc raczej nie naprawi głównych błędów. Jedna zmiana, reguła na walidacji.
 - [ ] **YOLO bez NMS** (`nms=False`, głowica one-to-one YOLO26) na tych samych wagach, najpierw walidacja (H2).
 - [ ] Ziarna 43/44 dla YOLOv8m i YOLO11m (porównanie generacji na 1 ziarnie; rozrzut YOLO26m na teście sd 1,3).
-- [ ] Próg YOLO dobrany na danych z pól treningowych w known80 (analiza dodatkowa: czy zawyżanie +3 na znanych polach znika).
+- [x] Próg YOLO dobrany na znanych polach w known80: zrobione 5.12 (A7, sekcja 25a).
 - [ ] Walidacja leave-domain-out – kierunek dalszych prac (nowe treningi, inny zbiór uczący).
 - [ ] **Test wrażliwości na rozmycie** (bez treningu i bez zbioru testowego): rozmyć zdjęcia walidacyjne filtrem Gaussa o kilku
       siłach i porównać spadek MAE CSRNet i YOLO; sprawdza hipotezę z sekcji 10a.
@@ -518,7 +567,7 @@ Sprawdzenia formalne i źródła:
 
 **Dyskusja i ograniczenia:**
 - Walidacja nie przewiduje kolejności wariantów na teście (CSRNet: korelacja rang −0,82); przesunięcie domen.
-- known80: CSRNet traci przy przejściu na nowe pola 5 ×, YOLO 2,5 × (1 ziarno, ograniczenia w sekcji 20).
+- known80: na znanych polach metody równe (przy progu YOLO z tych samych pól), na nowych CSRNet dużo gorszy (1 ziarno, sekcje 20 i 25a).
 - Przewaga YOLO skupiona w 7 domenach o miękkich zdjęciach (zielone kłosy, prześwietlona gleba); podział wybrany po obejrzeniu
   wyników (obserwacja, nie test); hipoteza „CSRNet zależy od drobnej tekstury” do sprawdzenia testem rozmycia.
 - Duży rozrzut między ziarnami na teście (zwłaszcza YOLO w KSU) – pojedynczy trening nie wystarcza do wniosków.

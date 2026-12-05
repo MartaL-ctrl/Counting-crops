@@ -1,0 +1,2 @@
+próg,zdjęć,domeny,MAE CSRNet (s42/43/44),MAE YOLO (s42/43/44),bias CSRNet,bias YOLO,różnica CSRNet − YOLO,CI po zdjęciach,CI po domenach
+≥ 100,81,"{'UQ_8': 34, 'UQ_10': 28, 'UQ_9': 12, 'UQ_11': 3, 'UQ_7': 1, 'KSU_2': 1, 'KSU_3': 1, 'NAU_2': 1}",21.1 / 15.7 / 18.7,20.7 / 21.1 / 12.3,-17.90347767771026,-15.740740740740739,0.4511574777359824,[-1.70; +2.84],[-3.77; +6.29]

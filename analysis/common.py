@@ -20,6 +20,39 @@ RESULTS = ROOT / "results" / "analysis"
 FIGURES = ROOT / "figures"
 DATA_ZIP = ROOT / "data" / "raw" / "zenodo" / "gwhd_2021.zip"
 
+# ---------------------------------------------------------------- wspólny styl rysunków
+# Kolory modeli (te same na wszystkich rysunkach): CSRNet 120 epok niebieski, crop_only fioletowy,
+# YOLO26m default zielony, YOLO26m geom żółty. Pomarańczowy: tylko oznaczenia typu „szkodzi” / „trudne domeny”.
+COLORS = {"csrnet": "#2a78d6", "crop_only": "#8e5bd1", "yolo": "#1baf7a", "yolo_geom": "#eda100"}
+
+import matplotlib.pyplot as _plt  # noqa: E402
+from matplotlib.figure import Figure as _Figure  # noqa: E402
+
+_plt.rcParams.update({"font.size": 10, "axes.labelsize": 10, "axes.titlesize": 10, "legend.fontsize": 9,
+                      "xtick.labelsize": 9, "ytick.labelsize": 9})
+_ORIG_SAVEFIG = _Figure.savefig
+
+
+def _savefig_bez_tytulow(self, fname, *args, **kwargs):
+    """Rysunki do pracy (zapis do ``figures/``) bez tytułów wewnątrz: opis jest w podpisie w LaTeX-u.
+
+    Usuwa tytuł całego rysunku (``suptitle``) i tytuł osi, gdy rysunek ma jeden panel. Przy kilku panelach
+    tytuły paneli zostają (rozróżniają panele, np. walidacja / test).
+    """
+    try:
+        if Path(str(fname)).resolve().parent == FIGURES.resolve():
+            if self._suptitle is not None:
+                self._suptitle.set_visible(False)
+            main = [a for a in self.axes if a.get_label() != "<colorbar>" and a.get_visible()]
+            if len(main) == 1:
+                main[0].set_title("")
+    except (TypeError, ValueError):
+        pass
+    return _ORIG_SAVEFIG(self, fname, *args, **kwargs)
+
+
+_Figure.savefig = _savefig_bez_tytulow
+
 # model -> (metoda, wariant, seed); kolejność = kolejność kolumn w tabelach
 SPLITS = ("validation", "test")
 
