@@ -1,0 +1,31 @@
+# B1: CSRNet geom_scale + cosine, 120 epok, mnożnik mapy s = 1000 zamiast 100 (Li i in. mieli najlepiej przy 1000).
+# Różni się od colab_csrnet_geom_scale_cosine_ep120.yaml WYŁĄCZNIE polami run_name i density_scale.
+# Eksperyment uzupełniający (po obejrzeniu wyników testu). Reguła w docs/dziennik.md (6.12): wybór tylko na walidacji,
+# test raz, po decyzji; model główny się nie zmienia.
+# PLGrid: sbatch -J csr_s1000 slurm/train.sh configs/colab_csrnet_geom_scale_cosine_ep120_scale1000.yaml
+
+run_name: csrnet_geom_scale_cosine_ep120_scale1000
+seed: 42
+
+data_zip: /content/data/gwhd_2021.zip
+output_dir: /content/drive/MyDrive/counting-crops/outputs
+
+sigma: 10.0          # [px] hipoteza; ewentualna zmiana tylko na podstawie walidacji
+downsample: 8
+density_scale: 1000.0
+kernel: fixed        # fixed (stała sigma) | box (sigma z wymiarów ramki, box_sigma_factor)
+box_sigma_factor: 0.25
+
+crop_size: 256
+augmentation: geom_scale  # crop_only | thesis_aug | geom_scale (src/dataset.py: AUGMENTATION_PROFILES); tylko train
+n_train: null        # wszystkie 3657 obrazów uczących
+n_val: null          # wszystkie 1476 obrazów walidacyjnych
+eval_train: false    # MAE na 3657 pełnych obrazach uczących trwałoby dłużej niż walidacja
+
+epochs: 120
+eval_every: 2
+batch_size: 4
+lr: 1.0e-5
+lr_schedule: cosine    # constant | cosine
+weight_decay: 0.0
+num_workers: 2

@@ -1,0 +1,37 @@
+# B4: CSRNet 120 epok ze stratą DM-Count (Wang i in. 2020) zamiast MSE map rozmytych Gaussem (src/dm_count.py).
+# Ta sama sieć, augmentacja, skala wyjścia i ocena; zmienia się tylko funkcja straty. Różni się od
+# colab_csrnet_geom_scale_cosine_ep120.yaml WYŁĄCZNIE polami run_name i loss (+ jawne parametry dm_* = domyślne DM-Count).
+# Eksperyment uzupełniający (po obejrzeniu wyników testu). Reguła w docs/dziennik.md (6.12): wybór tylko na walidacji,
+# test raz, po decyzji; model główny się nie zmienia.
+# PLGrid: sbatch -J csr_dmcount slurm/train.sh configs/colab_csrnet_geom_scale_cosine_ep120_dmcount.yaml
+
+run_name: csrnet_geom_scale_cosine_ep120_dmcount
+loss: dmcount     # mse (model główny) | dmcount
+dm_w_ot: 0.1      # waga straty OT (DM-Count)
+dm_w_tv: 0.01     # waga straty TV
+dm_reg: 10.0      # ε w algorytmie Sinkhorna (koszt w px²)
+dm_iter: 100      # iteracje Sinkhorna
+seed: 42
+
+data_zip: /content/data/gwhd_2021.zip
+output_dir: /content/drive/MyDrive/counting-crops/outputs
+
+sigma: 10.0          # [px] hipoteza; ewentualna zmiana tylko na podstawie walidacji
+downsample: 8
+density_scale: 100.0
+kernel: fixed        # fixed (stała sigma) | box (sigma z wymiarów ramki, box_sigma_factor)
+box_sigma_factor: 0.25
+
+crop_size: 256
+augmentation: geom_scale  # crop_only | thesis_aug | geom_scale (src/dataset.py: AUGMENTATION_PROFILES); tylko train
+n_train: null        # wszystkie 3657 obrazów uczących
+n_val: null          # wszystkie 1476 obrazów walidacyjnych
+eval_train: false    # MAE na 3657 pełnych obrazach uczących trwałoby dłużej niż walidacja
+
+epochs: 120
+eval_every: 2
+batch_size: 4
+lr: 1.0e-5
+lr_schedule: cosine    # constant | cosine
+weight_decay: 0.0
+num_workers: 2

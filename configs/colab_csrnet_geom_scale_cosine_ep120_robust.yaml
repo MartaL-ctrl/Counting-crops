@@ -1,0 +1,32 @@
+# B3: CSRNet 120 epok z augmentacją odpornościową geom_scale_robust (geom_scale + rozmycie Gaussa i ruchu, zieleń,
+# prześwietlenie, JPEG; src/dataset.py). Różni się od colab_csrnet_geom_scale_cosine_ep120.yaml WYŁĄCZNIE polami
+# run_name, augmentation.
+# Eksperyment uzupełniający (po obejrzeniu wyników testu). Reguła w docs/dziennik.md (6.12): wybór tylko na walidacji,
+# test raz, po decyzji; model główny się nie zmienia.
+# PLGrid: sbatch -J csr_robust_s42 slurm/train.sh configs/colab_csrnet_geom_scale_cosine_ep120_robust.yaml
+
+run_name: csrnet_geom_scale_cosine_ep120_robust
+seed: 42
+
+data_zip: /content/data/gwhd_2021.zip
+output_dir: /content/drive/MyDrive/counting-crops/outputs
+
+sigma: 10.0          # [px] hipoteza; ewentualna zmiana tylko na podstawie walidacji
+downsample: 8
+density_scale: 100.0
+kernel: fixed        # fixed (stała sigma) | box (sigma z wymiarów ramki, box_sigma_factor)
+box_sigma_factor: 0.25
+
+crop_size: 256
+augmentation: geom_scale_robust  # src/dataset.py: AUGMENTATION_PROFILES
+n_train: null        # wszystkie 3657 obrazów uczących
+n_val: null          # wszystkie 1476 obrazów walidacyjnych
+eval_train: false    # MAE na 3657 pełnych obrazach uczących trwałoby dłużej niż walidacja
+
+epochs: 120
+eval_every: 2
+batch_size: 4
+lr: 1.0e-5
+lr_schedule: cosine    # constant | cosine
+weight_decay: 0.0
+num_workers: 2

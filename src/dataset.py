@@ -31,11 +31,52 @@ IMAGE_SIZE = 1024  # wszystkie obrazy GWHD 2021 mają 1024x1024 (sprawdzone dla 
 # brightness/contrast - maksymalna względna zmiana (0.15 = mnożnik z [0.85, 1.15]).
 # Zakres skali geom_scale: mediany rozmiaru kłosa w 18 domenach zbioru uczącego wynoszą
 # 0,75-1,72 mediany całego zbioru (stosunek skrajnych 2,3); 1,4 / 0,6 = 2,3.
+#
+# Augmentacja odpornościowa (geom_scale_robust, eksperyment uzupełniający z 6.12): geom_scale + przekształcenia
+# celowane w przyczyny błędów na polach testowych (notebook 17: miękkie zdjęcia, zielone kłosy, prześwietlona gleba).
+# Każde z prawdopodobieństwem *_p, na wycinku 256 px, po odbiciu/obrocie; mapa gęstości się nie zmienia:
+# blur        - rozmycie Gaussa, σ ~ U[blur_sigma] px,
+# motion      - rozmycie ruchu (poziomo albo pionowo), długość ~ U{motion_len} px,
+# green       - przesunięcie barwy w stronę zieleni: kanał G × U[1; 1,2], R i B × U[0,85; 1],
+# overexpose  - rozjaśnienie z prześwietleniem: wszystkie kanały × U[1,2; 1,8], obcięte do 255,
+# jpeg        - kompresja JPEG o jakości ~ U{jpeg_quality}.
+# Profile bez tych kluczy ich nie losują, więc dotychczasowe profile dają identyczne wycinki.
 AUGMENTATION_PROFILES = {
     "crop_only": {"scale": None, "hflip_p": 0.0, "rot90": False, "brightness": 0.0, "contrast": 0.0},
     "thesis_aug": {"scale": None, "hflip_p": 0.5, "rot90": False, "brightness": 0.15, "contrast": 0.15},
     "geom_scale": {"scale": (0.6, 1.4), "hflip_p": 0.5, "rot90": True, "brightness": 0.0, "contrast": 0.0},
+    "geom_scale_robust": {"scale": (0.6, 1.4), "hflip_p": 0.5, "rot90": True, "brightness": 0.0, "contrast": 0.0,
+                          "blur_p": 0.4, "blur_sigma": (0.5, 2.5), "motion_p": 0.2, "motion_len": (5, 11),
+                          "green_p": 0.3, "overexpose_p": 0.3, "jpeg_p": 0.3, "jpeg_quality": (30, 80)},
 }
+
+
+def robust_photometric(img: np.ndarray, aug: dict) -> np.ndarray:
+    """Przekształcenia fotometryczne profilu odpornościowego na wycinku uint8 (H, W, 3); losowanie przez np.random."""
+    from PIL import ImageFilter
+
+    if np.random.rand() < aug["blur_p"]:
+        img = np.asarray(Image.fromarray(img).filter(ImageFilter.GaussianBlur(np.random.uniform(*aug["blur_sigma"]))))
+    if np.random.rand() < aug["motion_p"]:
+        k = int(np.random.randint(aug["motion_len"][0], aug["motion_len"][1] + 1))
+        axis = int(np.random.randint(2))
+        pad = [(0, 0), (0, 0), (0, 0)]
+        pad[axis] = (k // 2, k - 1 - k // 2)
+        a = np.pad(img.astype(np.float32), pad, mode="edge")
+        c = np.cumsum(a, axis=axis)
+        c = np.concatenate([np.zeros_like(np.take(c, [0], axis=axis)), c], axis=axis)
+        n = img.shape[axis]
+        img = ((np.take(c, range(k, k + n), axis=axis) - np.take(c, range(0, n), axis=axis)) / k).clip(0, 255).astype(np.uint8)
+    if np.random.rand() < aug["green_p"]:
+        gain = np.array([np.random.uniform(0.85, 1.0), np.random.uniform(1.0, 1.2), np.random.uniform(0.85, 1.0)], np.float32)
+        img = (img.astype(np.float32) * gain).clip(0, 255).astype(np.uint8)
+    if np.random.rand() < aug["overexpose_p"]:
+        img = (img.astype(np.float32) * np.random.uniform(1.2, 1.8)).clip(0, 255).astype(np.uint8)
+    if np.random.rand() < aug["jpeg_p"]:
+        buf = io.BytesIO()
+        Image.fromarray(img).save(buf, format="JPEG", quality=int(np.random.randint(aug["jpeg_quality"][0], aug["jpeg_quality"][1] + 1)))
+        img = np.asarray(Image.open(io.BytesIO(buf.getvalue())).convert("RGB"))
+    return np.ascontiguousarray(img)
 KERNELS = ("fixed", "box")  # stała sigma | sigma z wymiarów ramki (box_sigmas)
 
 # W CSV trzy nazwy plików występują dwukrotnie (w dwóch domenach, z różnymi ramkami), a w ZIP
@@ -125,6 +166,7 @@ class GWHDDensityDataset(Dataset):
         augmentation: str = "crop_only",
         kernel: str = "fixed",
         box_sigma_factor: float = 0.25,
+        return_points: bool = False,
     ) -> None:
         if crop_size is not None and crop_size % downsample:
             raise ValueError(f"crop_size={crop_size} musi być podzielny przez downsample={downsample}")
@@ -154,6 +196,8 @@ class GWHDDensityDataset(Dataset):
         self.downsample = downsample
         self.augmentation = augmentation
         self.aug = AUGMENTATION_PROFILES[augmentation]
+        # True: próbka zawiera też współrzędne środków kłosów w wycinku (po odbiciu/obrocie), np. dla straty DM-Count
+        self.return_points = return_points
         self.mean = torch.tensor(IMAGENET_MEAN).view(3, 1, 1)
         self.std = torch.tensor(IMAGENET_STD).view(3, 1, 1)
         self._zip: zipfile.ZipFile | None = None
@@ -215,10 +259,15 @@ class GWHDDensityDataset(Dataset):
         if self.aug["hflip_p"] > 0 and np.random.rand() < self.aug["hflip_p"]:
             img = img[:, ::-1]
             density = density[:, ::-1]  # mapa (H/ds, W/ds): odbicie po szerokości
+            points = np.stack([w - points[:, 0], points[:, 1]], axis=1) if len(points) else points
         if self.aug["rot90"]:
             k = np.random.randint(4)  # obraz (H, W, 3) i mapa (H, W): obrót w osiach 0-1
             img = np.rot90(img, k)
             density = np.rot90(density, k)
+            for _ in range(k):  # np.rot90 = obrót przeciwnie do ruchu wskazówek: (x, y) -> (y, W - x)
+                points = np.stack([points[:, 1], w - points[:, 0]], axis=1) if len(points) else points
+        if self.aug.get("blur_p", 0) > 0:
+            img = robust_photometric(np.ascontiguousarray(img), self.aug)
 
         image = torch.from_numpy(img.copy()).permute(2, 0, 1).float() / 255.0  # (3, H, W), 0..1
         if self.aug["brightness"] > 0:
@@ -234,6 +283,7 @@ class GWHDDensityDataset(Dataset):
             "image": image,
             "density": torch.from_numpy(density.copy()).unsqueeze(0),  # (1, H/ds, W/ds)
             "count": torch.tensor(len(points), dtype=torch.float32),
+            **({"points": torch.from_numpy(np.asarray(points, dtype=np.float32).reshape(-1, 2))} if self.return_points else {}),
             "domain": self.domains[idx],
             "index": self.source_indices[idx],
         }

@@ -1022,3 +1022,26 @@ pobranie samych `eval_test` przez `slurm/pobierz_eval_test.ps1`. Wynik testu nie
 - **Rysunki:** C1 „ramka czy mapa” (NAU_2 #1165: adnotacje 43, YOLO 43, CSRNet 43,3), C3 augmentacja z wierszem geom_scale, C4 przykładowe zdjęcia
   (bez kłosów, najgęstsze 190, prześwietlone, ciemne, nieostre, trzy fazy), C2 wszystkie rysunki przegenerowane we wspólnym stylu.
 - Do zrobienia: A1 i A6 (Colab, ok. 2 h), A4 dla ziaren 43/44.
+
+### 2026-12-06: eksperymenty uzupełniające B1–B4 na PLGrid (reguły przed startem)
+
+Wszystkie po obejrzeniu wyników testu, więc w pracy jako **eksperymenty uzupełniające (post hoc)**; model główny
+(CSRNet geom_scale + cosine, 120 epok) się nie zmienia. Każdy różni się od niego jedną zmianą (sprawdzone porównaniem plików).
+
+- **B1, s = 1000** (`configs/colab_csrnet_geom_scale_cosine_ep120_scale1000.yaml`, `density_scale: 1000`): pytanie z pracy Li i in.
+- **B2, wycinek 512** (`..._crop512.yaml`, `crop_size: 512`; przy skali 0,6 obszar 853 px): pytanie z 3.8.
+- **B3, augmentacja odpornościowa** (`..._robust.yaml`, `_robust_seed43`, `_robust_seed44`; nowy profil `geom_scale_robust` w `src/dataset.py`):
+  geom_scale + rozmycie Gaussa (p 0,4; σ U[0,5; 2,5] px), rozmycie ruchu (p 0,2; 5–11 px), zieleń (p 0,3), prześwietlenie (p 0,3;
+  × U[1,2; 1,8]), JPEG (p 0,3; jakość 30–80); mapa gęstości bez zmian. Celowane w przyczyny błędów z notebooka 17. 3 ziarna.
+- **B4, strata DM-Count** (`..._dmcount.yaml`, `loss: dmcount`; `src/dm_count.py`): ta sama sieć i ocena, zamiast MSE map rozmytych Gaussem
+  strata liczby + 0,1 · OT (Sinkhorn, ε = 10, 100 iteracji) + 0,01 · TV, na punktach adnotacji (parametry jak w pracy DM-Count).
+- Kontrole kodu (bez treningu): współrzędne punktów po odbiciu i obrocie zgodne z mapą (korelacja mapy odtworzonej z punktów 0,9994–1,0);
+  dotychczasowe profile dają identyczne wycinki (sprawdzone dla geom_scale); geom_scale_robust zmienia 49/53 wycinków, mapy bez zmian;
+  strata DM-Count = 0 dla idealnej mapy, gradient OT przesuwa masę do punktów i usuwa tło; przejście w przód i wstecz CSRNet działa.
+- **Reguła (przed startem):** odniesienie = CSRNet 120 epok, 3 ziarna (najlepsze val MAE 2,942 ± 0,012; średnia 5 ostatnich ocen
+  3,161 ± 0,043). Wariant uznaję za lepszy na walidacji, jeśli oba kryteria są niższe o więcej niż 0,1; w przeciwnym razie
+  „brak wykrywalnej poprawy”. Test: jednorazowo dla wszystkich (B1–B4), po zakończeniu treningów, niezależnie od wyniku; wynik testu
+  opisuję jako obserwację post hoc i nie zmienia modelu głównego. Dodatkowo (bez testu): wszystkie modele B1–B4 na rozmytej walidacji
+  (`blur_test.py`), szczególnie B3, bo zwykła walidacja nie zawiera miękkich zdjęć.
+- B1, B2, B4 po 1 ziarnie (przy ciekawym wyniku dodatkowe ziarna z osobną regułą), B3 3 ziarna.
+- Uwaga przewidywana: B3 na walidacji raczej bez zmiany (walidacja ostra), główny sprawdzian to rozmyta walidacja i test post hoc.

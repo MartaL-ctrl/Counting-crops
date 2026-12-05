@@ -62,10 +62,11 @@ def count_loss(preds: torch.Tensor, counts: torch.Tensor, scale: float) -> torch
     return (preds.sum(dim=(1, 2, 3)) / scale - counts).abs().mean()
 
 
-def train_one_epoch(model, loader, optimizer, device, scale: float, count_weight: float = 0.0) -> float:
+def train_one_epoch(model, loader, optimizer, device, scale: float, count_weight: float = 0.0, dm_loss=None) -> float:
     """Jedna epoka. Strata = MSE map (cel × scale) + ``count_weight`` · |błąd liczby kłosów na wycinek|.
 
-    ``count_weight = 0`` (domyślnie) = dotychczasowa strata, tylko MSE.
+    ``count_weight = 0`` (domyślnie) = dotychczasowa strata, tylko MSE. ``dm_loss`` (``src.dm_count.DMCountLoss``):
+    zamiast MSE strata DM-Count liczona na mapie w jednostkach kłosów (wyjście / scale) i punktach adnotacji.
     """
     model.train()
     total, n = 0.0, 0
@@ -74,7 +75,10 @@ def train_one_epoch(model, loader, optimizer, device, scale: float, count_weight
         targets = batch["density"].to(device) * scale
         preds = model(images)
         assert preds.shape == targets.shape, f"wyjście {preds.shape} != cel {targets.shape}"
-        loss = F.mse_loss(preds, targets)
+        if dm_loss is not None:
+            loss, _ = dm_loss(preds / scale, batch["points"])
+        else:
+            loss = F.mse_loss(preds, targets)
         if count_weight:
             loss = loss + count_weight * count_loss(preds, batch["count"].to(device), scale)
         optimizer.zero_grad()
@@ -152,15 +156,26 @@ def main() -> None:
     common = {"zip_path": data_zip, "sigma": cfg["sigma"], "downsample": cfg["downsample"],
               "kernel": cfg.get("kernel", "fixed"), "box_sigma_factor": cfg.get("box_sigma_factor", 0.25)}
     # brak klucza w starszych konfiguracjach = dotychczasowe zachowanie (sam losowy wycinek)
+    loss_name = cfg.get("loss", "mse")  # mse (dotychczas) | dmcount (eksperyment uzupełniający, src/dm_count.py)
+    if loss_name not in ("mse", "dmcount"):
+        raise ValueError(f"nieznana strata {loss_name!r}; dostępne: mse, dmcount")
     train_ds = GWHDDensityDataset(split="train", crop_size=cfg["crop_size"], indices=train_idx,
-                                  augmentation=cfg.get("augmentation", "crop_only"), **common)
+                                  augmentation=cfg.get("augmentation", "crop_only"),
+                                  return_points=(loss_name == "dmcount"), **common)
     val_ds = GWHDDensityDataset(split="validation", crop_size=None, indices=val_idx, **common)
     train_eval_ds = (GWHDDensityDataset(split="train", crop_size=None, indices=train_idx, **common)
                      if cfg.get("eval_train") else None)
 
     loader_gen = torch.Generator().manual_seed(cfg["seed"])
+    dm_loss, collate = None, None
+    if loss_name == "dmcount":
+        from src.dm_count import DMCountLoss, collate_with_points
+        dm_loss = DMCountLoss(cfg["crop_size"], cfg["downsample"], w_ot=float(cfg.get("dm_w_ot", 0.1)),
+                              w_tv=float(cfg.get("dm_w_tv", 0.01)), reg=float(cfg.get("dm_reg", 10.0)),
+                              n_iter=int(cfg.get("dm_iter", 100)))
+        collate = collate_with_points
     loader = DataLoader(train_ds, batch_size=cfg["batch_size"], shuffle=True, num_workers=cfg["num_workers"],
-                        worker_init_fn=seed_worker, generator=loader_gen)
+                        worker_init_fn=seed_worker, generator=loader_gen, collate_fn=collate)
 
     # --- model ---
     model = CSRNet(pretrained=True).to(device)
@@ -199,7 +214,7 @@ def main() -> None:
         t0 = time.time()
         lr = optimizer.param_groups[0]["lr"]  # lr użyty w tej epoce
         train_loss = train_one_epoch(model, loader, optimizer, device, scale,
-                                     count_weight=float(cfg.get("count_loss_weight", 0.0)))
+                                     count_weight=float(cfg.get("count_loss_weight", 0.0)), dm_loss=dm_loss)
         if scheduler is not None:
             scheduler.step()
         row = {"epoch": epoch, "lr": lr, "train_loss": train_loss, "train_mae": "", "val_mae": "", "val_rmse": ""}

@@ -1,9 +1,9 @@
 etykieta,zbiór,index,domena,kłosy,cecha
-bez kłosów,train,1693,Arvalis_5,0,
+bez kłosów,test,510,Terraref_2,0,
 najgęstsze,test,42,UQ_8,190,
 prześwietlone,test,306,Terraref_1,15,65% pikseli > 235
 ciemne,train,1469,Arvalis_5,21,jasność 23/255
 nieostre,train,1804,Arvalis_6,51,ostrość 31
-po kwitnieniu,test,246,UQ_11,35,Post-flowering
-nalewanie ziarna,train,1972,Arvalis_10,30,Filling
-dojrzewanie,test,364,Terraref_1,33,Ripening
+po kwitnieniu,test,246,UQ_11,35,
+nalewanie ziarna,train,1972,Arvalis_10,30,
+dojrzewanie,test,364,Terraref_1,33,
