@@ -61,7 +61,11 @@ mkdir -p "$RUN_DIR"
 echo "$COMMIT" > "$RUN_DIR/git_commit.txt"
 echo "slurm_job_id: $SLURM_JOB_ID, host: $(hostname)" > "$RUN_DIR/slurm_info.txt"
 
-if grep -q "^yolo_data_dir:" "$RT"; then
+if grep -q "^model: fasterrcnn" "$RT"; then
+    # ---------------- Faster R-CNN (torchvision; eksperyment uzupełniający B8) ----------------
+    python -u train_frcnn.py --config "$RT"           # sam wznawia od last.pt
+    python -u evaluate_frcnn.py --weights "$RUN_DIR/model.pt" --data-zip "$DATA_ZIP"
+elif grep -q "^yolo_data_dir:" "$RT"; then
     # ---------------- YOLO ----------------
     # dane YOLO przygotowuje tylko jedno zadanie (mkdir jest atomowy), pozostałe czekają na data.yaml
     if [ ! -f "$YOLO_DATA/data.yaml" ]; then

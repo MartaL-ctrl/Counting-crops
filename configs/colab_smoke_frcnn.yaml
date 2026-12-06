@@ -1,0 +1,18 @@
+# Krótka próba Faster R-CNN (32 zdjęcia, 16 walidacyjnych, 2 epoki); NIE do raportowania.
+
+model: fasterrcnn
+run_name: colab_smoke_frcnn
+seed: 42
+
+data_zip: /content/data/gwhd_2021.zip
+output_dir: /content/drive/MyDrive/counting-crops/outputs
+
+epochs: 2
+eval_every: 1
+batch_size: 4
+lr: 0.005
+weight_decay: 1.0e-4
+num_workers: 4
+pretrained: true
+n_train: 32
+n_val: 16

@@ -34,7 +34,7 @@ nvidia-smi --query-gpu=name,driver_version --format=csv,noheader
 
 # najpierw sprawdzenie wszystkich modeli, żeby nie zacząć oceny z literówką w nazwie
 for RUN in "$@"; do
-    if [ -f "$OUT/$RUN/weights/best.pt" ]; then
+    if [ -f "$OUT/$RUN/weights/best.pt" ] || [ -f "$OUT/$RUN/model.pt" ]; then
         test -f "$OUT/$RUN/eval_validation/conf_threshold.json" || { echo "BRAK progu z walidacji: $RUN"; exit 1; }
     elif [ ! -f "$OUT/$RUN/best.pt" ]; then
         echo "BRAK modelu: $OUT/$RUN"; exit 1
@@ -51,7 +51,10 @@ fi
 FAILED=()
 for RUN in "$@"; do
     echo "=============================== $RUN | $(date '+%T')"
-    if [ -f "$OUT/$RUN/weights/best.pt" ]; then
+    if [ -f "$OUT/$RUN/model.pt" ]; then
+        python -u evaluate_frcnn.py --weights "$OUT/$RUN/model.pt" --data-zip "$DATA_ZIP" --split test --allow-test \
+            --threshold-from "$OUT/$RUN/eval_validation/conf_threshold.json" || FAILED+=("$RUN")
+    elif [ -f "$OUT/$RUN/weights/best.pt" ]; then
         python -u evaluate_yolo.py --weights "$OUT/$RUN/weights/best.pt" --data-zip "$DATA_ZIP" --split test --allow-test \
             --threshold-from "$OUT/$RUN/eval_validation/conf_threshold.json" --map-data "$YOLO_TEST/data.yaml" || FAILED+=("$RUN")
     else

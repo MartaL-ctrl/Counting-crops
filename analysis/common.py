@@ -96,6 +96,20 @@ ALL_RUNS = {
     "csrnet_geom_scale_cosine_ep120_dmcount_v2": ("CSRNet", "ep120_dmcount_v2", 42),
     "csrnet_geom_scale_cosine_ep120_crop512_seed43": ("CSRNet", "ep120_crop512", 43),
     "csrnet_geom_scale_cosine_ep120_crop512_seed44": ("CSRNet", "ep120_crop512", 44),
+    # B7, B8, B6 (6.12)
+    "csrnet_geom_scale_cosine_ep120_known80_seed43": ("CSRNet", "ep120_known80", 43),
+    "csrnet_geom_scale_cosine_ep120_known80_seed44": ("CSRNet", "ep120_known80", 44),
+    "yolo26m_default_known80_seed43": ("YOLO", "default_known80", 43),
+    "yolo26m_default_known80_seed44": ("YOLO", "default_known80", 44),
+    "frcnn_r50fpn_v2": ("FRCNN", "r50fpn_v2", 42),
+    "yolov8m_default_seed43": ("YOLO", "yolov8m_default", 43),
+    "yolov8m_default_seed44": ("YOLO", "yolov8m_default", 44),
+    "yolov8m_geom_seed43": ("YOLO", "yolov8m_geom", 43),
+    "yolov8m_geom_seed44": ("YOLO", "yolov8m_geom", 44),
+    "yolo11m_default_seed43": ("YOLO", "yolo11m_default", 43),
+    "yolo11m_default_seed44": ("YOLO", "yolo11m_default", 44),
+    "yolo11m_geom_seed43": ("YOLO", "yolo11m_geom", 43),
+    "yolo11m_geom_seed44": ("YOLO", "yolo11m_geom", 44),
 }
 
 

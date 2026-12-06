@@ -1063,3 +1063,24 @@ Wszystkie po obejrzeniu wyników testu, więc w pracy jako **eksperymenty uzupe�
   próba musi dawać predykcje zróżnicowane (odchylenie > 1 kłosa), inaczej pełny trening nie rusza. Test raz, post hoc. 1 ziarno.
 - **Reguła B2 dodatkowe ziarna (przed startem):** `..._crop512_seed43/44`; wynik = średnia ± sd z 3 ziaren; poprawa realna, jeśli
   różnica średnich od 2,942 jest większa niż 2 sd; test raz dla obu ziaren, post hoc. Ocena modeli B na rozmytej walidacji: `slurm/blur.sh`.
+
+### 2026-12-06: eksperymenty uzupełniające B7, B8, B6 i sprawdzenie B10 (reguły przed startem)
+
+Wszystkie post hoc (po obejrzeniu wyników testu); modele główne bez zmian; test raz, po treningach, niezależnie od wyniku.
+
+- **B7, known80 ziarna 43 i 44** (`colab_csrnet_geom_scale_cosine_ep120_known80_seed43/44.yaml`, `colab_yolo26m_default_known80_seed43/44.yaml`;
+  różnią się od wersji z seedem 42 tylko `seed` i `run_name`). Po co: tabela 2 × 2 (znane / nowe pola × CSRNet / YOLO) miała 1 ziarno.
+  **Reguła:** wynik = średnia ± sd rMAE z 3 ziaren w każdej komórce; dla YOLO raportuję oba progi (z oficjalnej walidacji i dobrany
+  krzyżowo na znanych polach, jak A7). Wniosek „na znanych polach metody równe, na nowych CSRNet traci więcej” utrzymuję, jeśli
+  różnica CSRNet − YOLO na znanych polach (próg YOLO ze znanych pól) mieści się w 2 sd, a na nowych polach jest większa niż 2 sd.
+- **B8, Faster R-CNN** (`configs/colab_frcnn_r50fpn_v2.yaml`; nowy kod `src/frcnn.py`, `train_frcnn.py`, `evaluate_frcnn.py`; obsługa
+  w `slurm/train.sh` i `slurm/test.sh`): torchvision ResNet-50 FPN v2 (COCO), 1024 px, odbicia, SGD 0,005, 24 epoki (rozgrzewka 1 epoka
+  + cosinus), AMP, NMS IoU 0,5, do 1000 detekcji. Bez wyboru epoki (ostatnia), próg do liczenia z walidacji jak dla YOLO. 1 ziarno.
+  **Reguła:** wynik porównawczy (MAE łącznie i > 54, test raz); nie zmienia głównego YOLO. Kontrole kodu bez treningu: ramki po odbiciach
+  zgodne z obrazem, strata i gradient poprawne (też dla zdjęcia bez kłosów), ocena zapisuje pliki w formacie YOLO.
+- **B6, YOLOv8m i YOLO11m, ziarna 43 i 44** (8 konfiguracji `colab_yolov8m_{default,geom}_seed43/44.yaml`, `colab_yolo11m_...`).
+  **Reguła:** wynik generacji = średnia ± sd z 3 ziaren; różnica względem YOLO26m (3 ziarna) realna, jeśli większa niż 2 sd (większe z dwóch)
+  i jeśli bootstrap po domenach (średnie |błędy| z ziaren) wyklucza 0.
+- **B10, przeciek wycinków w known80:** GWHD nie podaje, które zdjęcia pochodzą z jednego większego (CSV: image_name, BoxesString, domain;
+  nazwy = SHA-256). Sprawdzenie z treści: `check_tile_neighbors.py` (korelacja profili krawędzi par zdjęć w domenie; para przylegająca,
+  jeśli korelacja > 0,8 i wzajemnie najlepsze dopasowanie). Wynik niżej.

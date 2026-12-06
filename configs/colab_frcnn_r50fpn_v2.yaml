@@ -1,0 +1,20 @@
+# B8: Faster R-CNN (torchvision, ResNet-50 FPN v2, COCO) jako dodatkowy detektor (eksperyment uzupełniający z 6.12).
+# train_frcnn.py + evaluate_frcnn.py; zdjęcia 1024 × 1024, odbicia poziome i pionowe, SGD 0,005 (0,02 · 4 / 16), rozgrzewka
+# 1 epoka + cosinus, AMP. Bez wyboru epoki na walidacji (model = ostatnia epoka); próg pewności z walidacji, jak dla YOLO.
+# Reguła w docs/dziennik.md (6.12): wynik porównawczy, nie zmienia modelu głównego YOLO; test raz, post hoc.
+# PLGrid: sbatch -J frcnn slurm/train.sh configs/colab_frcnn_r50fpn_v2.yaml
+
+model: fasterrcnn
+run_name: frcnn_r50fpn_v2
+seed: 42
+
+data_zip: /content/data/gwhd_2021.zip
+output_dir: /content/drive/MyDrive/counting-crops/outputs
+
+epochs: 24
+eval_every: 4        # MAE walidacyjne przy progu 0,5 tylko do podglądu przebiegu (bez wyboru epoki)
+batch_size: 4
+lr: 0.005
+weight_decay: 1.0e-4
+num_workers: 4
+pretrained: true
