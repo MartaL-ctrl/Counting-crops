@@ -557,7 +557,25 @@ po treningach, jako obserwacja post hoc; **modele główne się nie zmieniają**
 - **B4 (DM-Count):** pierwsza wersja nie zadziałała: od 1. epoki mapa ≈ 0 (MAE wal. 30, bias −30). Przyczyna (sprawdzona na gradientach):
   przy koszcie OT w pikselach gradient OT jest ok. 700 × większy od gradientu straty liczby i zbija mapę do zera. Poprawka: współrzędne
   znormalizowane (opcja norm-cood oficjalnego kodu; ten sam plan transportu, gradient OT 0,67 vs 16) — trening v2 do uruchomienia.
-  Wynik v1 to błąd adaptacji, nie ocena metody DM-Count.
+  Wynik v1 to błąd adaptacji, nie ocena metody DM-Count. **Wersja v2 też się zapadła** (krótka próba: predykcje −0,05 ± 0,003 wobec
+  23,9 ± 8,0 dla zwykłego CSRNet) i została przerwana; B4 = nieudana adaptacja DM-Count do CSRNet (dwie próby), dalsze próby odłożone.
+
+**Modele B na rozmytej walidacji** (`slurm/blur.sh`, A100; rysunek `uzup_rozmycie_walidacji.png`, tabela `uzup_rozmycie.csv`):
+
+| MAE walidacji (× bez rozmycia) | σ = 0 | σ = 1 | σ = 2 | σ = 3 | σ = 4 | bias przy σ = 4 |
+|---|---|---|---|---|---|---|
+| CSRNet 120 epok (3 ziarna) | 2,94 | 3,74 (×1,27) | 8,53 (×2,9) | 14,51 (×4,9) | 21,08 (×7,2) | −21,1 |
+| B1 s = 1000 | 3,14 | 4,17 (×1,33) | 9,56 (×3,1) | 16,25 (×5,2) | 23,25 (×7,4) | −23,2 |
+| B2 wycinek 512 | 2,64 | 3,47 (×1,31) | 8,78 (×3,3) | 14,36 (×5,4) | 20,41 (×7,7) | −20,4 |
+| **B3 augm. odpornościowa (3 ziarna)** | 3,34 | 3,82 (×1,14) | **5,20 (×1,6)** | **6,17 (×1,8)** | **8,51 (×2,6)** | −5,9 |
+| YOLO26m default (3 ziarna) | 2,67 | 3,36 (×1,26) | 5,74 (×2,2) | 8,91 (×3,4) | 13,51 (×5,1) | −4,2 |
+
+- **B3 przestaje „gasnąć” przy rozmyciu:** bias bliski zera aż do σ = 3 (CSRNet bez tej augmentacji: −14,5), a przy σ ≥ 2 ma mniejszy błąd
+  niż YOLO. Mechanizm zapaści na miękkich zdjęciach daje się więc usunąć treningiem. Zastrzeżenie: B3 widział w treningu rozmycie
+  σ ≤ 2,5 px, więc ten test jest dla niego częściowo „znanym” zaburzeniem; mocniejszym dowodem jest wynik na prawdziwych polach testowych
+  (Terraref, KSU, wyżej).
+- **B2 (wycinek 512) i B1 tracą przy rozmyciu tak samo jak główny CSRNet** (×7,4–7,7). Poprawa B2 na teście (−2,9) nie wynika więc
+  z odporności na rozmycie, tylko z czegoś innego (prawdopodobnie większy kontekst i gęstsze wycinki w treningu, por. A3).
 
 ---
 

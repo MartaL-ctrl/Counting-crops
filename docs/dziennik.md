@@ -1104,3 +1104,14 @@ Wszystkie post hoc (po obejrzeniu wyników testu); modele główne bez zmian; te
   zwykły CSRNet (MSE) w takiej samej próbie (`outputs/smoke`) przewidywał 23,9 ± 8,0. Normalizacja kosztu OT nie wystarczyła; prawdopodobna
   dodatkowa przyczyna: normalizacja mapy (suma + 1e-6) przy mapie bliskiej zera daje ogromne gradienty TV i OT, które przeważają nad stratą
   liczby. Dwie próby nieudane; B4 opisuję jako nieudaną adaptację DM-Count do CSRNet (nie ocena metody). Dalsze próby tylko na prośbę.
+
+### 2026-12-06: modele B na rozmytej walidacji (`blur_B`, zadanie 3613208)
+
+- 25 plików z Atheny (`results/analysis/rozmycie/`, 5 modeli × σ = 0–4); notebook 18 przeliczony (A1 z modelami B osobno).
+- MAE przy σ = 4 (wzrost względem σ = 0): CSRNet 120 epok 21,08 (×7,2), B1 s = 1000 23,25 (×7,4), B2 wycinek 512 20,41 (×7,7),
+  **B3 augmentacja odpornościowa 8,51 ± 0,63 (×2,6)**, YOLO26m 13,51 (×5,1). Bias B3 ≈ 0 do σ = 3 (CSRNet −14,5), przy σ = 4 −5,9.
+- Wniosek: augmentacja odpornościowa usuwa „gaśnięcie” mapy przy rozmyciu; B3 przy σ ≥ 2 lepszy od YOLO na rozmytej walidacji.
+  Zastrzeżenie: rozmycie σ ≤ 2,5 px było w treningu B3 (test częściowo w rozkładzie treningowym). B2 i B1 tracą jak główny CSRNet,
+  więc zysk B2 na teście ma inną przyczynę (kontekst / gęstsze wycinki).
+- Rysunek zbiorczy B1–B3 na teście: `figures/uzup_eksperymenty_B_test.{pdf,png}` (MAE łącznie i w rodzinach domen, zapaść i fałszywe zliczenia;
+  tabela `results/analysis/uzup_eksperymenty_B_test.csv`; notebook 18). Ziarna B2 (43, 44) dołączą się automatycznie po pobraniu.

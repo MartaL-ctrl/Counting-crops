@@ -1565,3 +1565,7 @@ odległość domeny od najbliższej domeny uczącej. Przewaga YOLO = rMAE CSRNet
   (mapa ≈ 0, MAE wal. 30) przez skalę kosztu OT w pikselach; v2 ze współrzędnymi znormalizowanymi przygotowana (`dm_norm_coords`).
 - Wniosek: przyczyny błędów CSRNet z notebooka 17 (prześwietlona gleba, miękkie zdjęcia) dają się w dużej części usunąć augmentacją
   celowaną w te warunki, ale tylko na teście; walidacja tego nie wykrywa. YOLO26m pozostaje dokładniejsze (9,8 vs 13,0).
+- **Modele B na rozmytej walidacji** (A100, `slurm/blur.sh`): MAE przy σ = 0 / 2 / 4: CSRNet 120 epok 2,94 / 8,53 / 21,08 (×7,2); B1 3,14 / 9,56 /
+  23,25 (×7,4); B2 2,64 / 8,78 / 20,41 (×7,7); **B3 3,34 / 5,20 / 8,51 (×2,6; bias −5,9 przy σ = 4, ≈ 0 do σ = 3)**; YOLO26m 2,67 / 5,74 / 13,51 (×5,1).
+  B3 nie zapada się przy rozmyciu (ale rozmycie było w jego treningu); poprawa B2 na teście nie wynika z odporności na rozmycie.
+- **B4 DM-Count v2** (współrzędne znormalizowane): krótka próba zapadnięta (−0,05 ± 0,003 vs 23,9 ± 8,0 dla MSE) → przerwany. B4 nieudany (2 próby).
