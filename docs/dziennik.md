@@ -1084,3 +1084,23 @@ Wszystkie post hoc (po obejrzeniu wyników testu); modele główne bez zmian; te
 - **B10, przeciek wycinków w known80:** GWHD nie podaje, które zdjęcia pochodzą z jednego większego (CSV: image_name, BoxesString, domain;
   nazwy = SHA-256). Sprawdzenie z treści: `check_tile_neighbors.py` (korelacja profili krawędzi par zdjęć w domenie; para przylegająca,
   jeśli korelacja > 0,8 i wzajemnie najlepsze dopasowanie). Wynik niżej.
+
+### 2026-12-06: B10 wynik sprawdzenia przecieku, podział po grupach; B4 v2 przerwany
+
+- **B10, sąsiednie wycinki** (`check_tile_neighbors.py` → `results/analysis/b10_sasiednie_wycinki.csv`, `b10_pary_kandydatow.csv`):
+  odniesienie (sąsiednie kolumny w jednym zdjęciu) korelacja 0,988 (5. percentyl 0,951); znalezione 2594 pary przylegających wycinków
+  (mediana korelacji 0,964) w 12 z 18 domen uczących (brak w Arvalis_10–12, NMBU_1–2, ULiège: pojedyncze zdjęcia). Sprawdzone wzrokowo
+  (sklejone krawędzie, także pary tuż nad progiem 0,8): obraz przechodzi płynnie przez szew. **Podział known80 rozdziela 848 par;
+  562 z 731 zdjęć testu znanych pól (77%) ma przylegający wycinek w treningu.** Test znanych pól był w dużej mierze przeciekiem
+  (zbyt optymistyczny dla obu metod).
+- Poprawka: `make_split_known_fields_groups.py` → `splits/known_fields_groups_seed42.json`: 80/20 w każdej domenie po grupach
+  przylegających wycinków (union-find; największa grupa 8 zdjęć): train 2905, known_test 752 (20,6%), **0 rozdzielonych par**.
+  Konfiguracje `..._known80g.yaml` (+ `_seed43/44`) dla CSRNet 120 epok i YOLO26m default (różnią się od known80 tylko `train_indices_file`,
+  `run_name`, `seed`).
+- **Reguła B10 (przed startem):** 3 ziarna obu metod; tabela 2 × 2 rMAE (znane bez przecieku / nowe pola) ze średnią ± sd; YOLO z oboma
+  progami (oficjalna walidacja i krzyżowo na znanych polach). Porównanie z known80 z przeciekiem (B7) pokaże, ile przeciek zaniżał błąd.
+  Test oficjalny raz, post hoc.
+- **B4 DM-Count v2 przerwany zgodnie z regułą:** krótka próba `colab_smoke_dmcount_v2`: predykcje −0,054 ± 0,003 (zapadnięte), podczas gdy
+  zwykły CSRNet (MSE) w takiej samej próbie (`outputs/smoke`) przewidywał 23,9 ± 8,0. Normalizacja kosztu OT nie wystarczyła; prawdopodobna
+  dodatkowa przyczyna: normalizacja mapy (suma + 1e-6) przy mapie bliskiej zera daje ogromne gradienty TV i OT, które przeważają nad stratą
+  liczby. Dwie próby nieudane; B4 opisuję jako nieudaną adaptację DM-Count do CSRNet (nie ocena metody). Dalsze próby tylko na prośbę.
