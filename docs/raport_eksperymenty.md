@@ -1550,3 +1550,18 @@ odległość domeny od najbliższej domeny uczącej. Przewaga YOLO = rMAE CSRNet
 - **Rysunki (5.12):** wspólny styl (`analysis/common.py`: kolory CSRNet niebieski / crop_only fioletowy / YOLO zielony / YOLO geom żółty;
   bez tytułów wewnątrz rysunków), rysunek augmentacji z wierszem geom_scale (`outputs/figures/dane_augmentacja`), „ramka czy mapa”
   (`figures/ramka_czy_mapa`, `ramka_czy_mapa_2panele`), przykładowe zdjęcia (`figures/przyklady_zdjec`); notebook 19.
+
+### 13.12 A1, A6 i eksperymenty uzupełniające B1–B4 (6.12; post hoc)
+
+- **A1, rozmycie walidacji** (σ = 0–4 px, 3 ziarna): MAE CSRNet 2,94 → 3,74 → 8,53 → 14,51 → 21,08 (×7,2), YOLO 2,67 → 3,36 → 5,74 →
+  8,91 → 13,51 (×5,1); bias CSRNet ≈ −MAE (zaniżanie, mapa gaśnie), YOLO ok. −4. Przy σ = 1 (ostrość ok. 370, jak pola KSU/Terraref)
+  obie metody ×1,27. Wspiera hipotezę tekstury dla silnego rozmycia; samo umiarkowane rozmycie nie tłumaczy całej różnicy.
+- **A6, YOLO26m bez NMS:** walidacja 2,76 vs 2,67, test 10,84 vs 9,77 (z NMS lepiej); H2 (NMS usuwa kłosy) nie wsparta.
+- **A4 na 3 ziarnach:** próg na mapie z walidacji = 0 dla każdego ziarna; fałszywe zliczenia to plamki.
+- **B1–B4** (PLGrid, zadania 3612030–3612035, commit 6adbcbf; reguła: oba kryteria walidacyjne lepsze o > 0,1 od 2,942 / 3,161):
+  B1 s = 1000: 3,14 / 3,48, test 19,72 (gorzej); **B2 wycinek 512: 2,64 / 2,84 (reguła spełniona), test 14,88** (−2,85, CI po domenach
+  [−4,25; −1,46]); **B3 augmentacja odpornościowa (3 ziarna): 3,34 / 3,58 (gorzej), test 13,01 ± 0,18** (−4,72 [−7,89; −1,50];
+  Terraref 20,7 → 9,7, fałszywe zliczenia 15 → 0,3, zapaść KSU 98 → 16, nachylenie 0,80); B4 DM-Count v1: trening zapadł się
+  (mapa ≈ 0, MAE wal. 30) przez skalę kosztu OT w pikselach; v2 ze współrzędnymi znormalizowanymi przygotowana (`dm_norm_coords`).
+- Wniosek: przyczyny błędów CSRNet z notebooka 17 (prześwietlona gleba, miękkie zdjęcia) dają się w dużej części usunąć augmentacją
+  celowaną w te warunki, ale tylko na teście; walidacja tego nie wykrywa. YOLO26m pozostaje dokładniejsze (9,8 vs 13,0).

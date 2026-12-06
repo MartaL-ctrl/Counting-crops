@@ -1,0 +1,32 @@
+# B2: CSRNet geom_scale + cosine, 120 epok, wycinek 512 × 512 zamiast 256 × 256 (pytanie z 3.8).
+# Różni się od colab_csrnet_geom_scale_cosine_ep120.yaml WYŁĄCZNIE polami run_name, crop_size i seed (dodatkowe ziarno B2).
+# Przy skali 0,6 obszar wycinka ma 853 px (mieści się w 1024). Czas: ok. 2-4 × dłużej niż wycinek 256.
+# Eksperyment uzupełniający (po obejrzeniu wyników testu). Reguła w docs/dziennik.md (6.12): wybór tylko na walidacji,
+# test raz, po decyzji; model główny się nie zmienia.
+# PLGrid: sbatch -J csr_crop512_s44 slurm/train.sh configs/colab_csrnet_geom_scale_cosine_ep120_crop512_seed44.yaml
+
+run_name: csrnet_geom_scale_cosine_ep120_crop512_seed44
+seed: 44
+
+data_zip: /content/data/gwhd_2021.zip
+output_dir: /content/drive/MyDrive/counting-crops/outputs
+
+sigma: 10.0          # [px] hipoteza; ewentualna zmiana tylko na podstawie walidacji
+downsample: 8
+density_scale: 100.0
+kernel: fixed        # fixed (stała sigma) | box (sigma z wymiarów ramki, box_sigma_factor)
+box_sigma_factor: 0.25
+
+crop_size: 512
+augmentation: geom_scale  # crop_only | thesis_aug | geom_scale (src/dataset.py: AUGMENTATION_PROFILES); tylko train
+n_train: null        # wszystkie 3657 obrazów uczących
+n_val: null          # wszystkie 1476 obrazów walidacyjnych
+eval_train: false    # MAE na 3657 pełnych obrazach uczących trwałoby dłużej niż walidacja
+
+epochs: 120
+eval_every: 2
+batch_size: 4
+lr: 1.0e-5
+lr_schedule: cosine    # constant | cosine
+weight_decay: 0.0
+num_workers: 2

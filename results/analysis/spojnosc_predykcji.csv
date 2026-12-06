@@ -25,6 +25,11 @@ validation,yolov8m_geom,1476,1476,True,True,True,True,True,True,True,True
 validation,yolo11m_default,1476,1476,True,True,True,True,True,True,True,True
 validation,yolo11m_geom,1476,1476,True,True,True,True,True,True,True,True
 validation,yolo26m_default_known80,1476,1476,True,True,True,True,True,True,True,True
+validation,csrnet_geom_scale_cosine_ep120_scale1000,1476,1476,True,True,True,True,True,True,True,True
+validation,csrnet_geom_scale_cosine_ep120_crop512,1476,1476,True,True,True,True,True,True,True,True
+validation,csrnet_geom_scale_cosine_ep120_robust,1476,1476,True,True,True,True,True,True,True,True
+validation,csrnet_geom_scale_cosine_ep120_robust_seed43,1476,1476,True,True,True,True,True,True,True,True
+validation,csrnet_geom_scale_cosine_ep120_robust_seed44,1476,1476,True,True,True,True,True,True,True,True
 test,csrnet_crop_only,1382,1382,True,True,True,True,True,True,True,True
 test,csrnet_crop_only_seed43,1382,1382,True,True,True,True,True,True,True,True
 test,csrnet_crop_only_seed44,1382,1382,True,True,True,True,True,True,True,True
@@ -51,3 +56,8 @@ test,yolov8m_geom,1382,1382,True,True,True,True,True,True,True,True
 test,yolo11m_default,1382,1382,True,True,True,True,True,True,True,True
 test,yolo11m_geom,1382,1382,True,True,True,True,True,True,True,True
 test,yolo26m_default_known80,1382,1382,True,True,True,True,True,True,True,True
+test,csrnet_geom_scale_cosine_ep120_scale1000,1382,1382,True,True,True,True,True,True,True,True
+test,csrnet_geom_scale_cosine_ep120_crop512,1382,1382,True,True,True,True,True,True,True,True
+test,csrnet_geom_scale_cosine_ep120_robust,1382,1382,True,True,True,True,True,True,True,True
+test,csrnet_geom_scale_cosine_ep120_robust_seed43,1382,1382,True,True,True,True,True,True,True,True
+test,csrnet_geom_scale_cosine_ep120_robust_seed44,1382,1382,True,True,True,True,True,True,True,True

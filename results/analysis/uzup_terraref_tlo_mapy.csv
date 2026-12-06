@@ -14,3 +14,33 @@ csrnet_geom_scale_cosine_ep120,0.05,"Terraref, pozostałe",233,19.0,18.235485,2.
 csrnet_geom_scale_cosine_ep120,0.05,KSU,355,57.0,17.595879,2.5387735,83.77228,49.129597
 csrnet_geom_scale_cosine_ep120,0.05,UQ,281,78.0,72.644135,19.784323,69.68751,47.95127
 csrnet_geom_scale_cosine_ep120,0.05,pozostałe,496,40.0,34.839767,9.435652,73.487114,49.308502
+csrnet_geom_scale_cosine_ep120_seed43,0.01,"Terraref, fałszywe zliczenia",15,3.0,116.09063,95.62734,17.777782,8.204848
+csrnet_geom_scale_cosine_ep120_seed43,0.01,"Terraref, pozostałe",235,19.0,20.11868,13.653565,30.761322,9.158577
+csrnet_geom_scale_cosine_ep120_seed43,0.01,KSU,355,57.0,21.040138,15.340191,24.711554,8.895997
+csrnet_geom_scale_cosine_ep120_seed43,0.01,UQ,281,78.0,79.17942,65.88709,15.680771,8.335696
+csrnet_geom_scale_cosine_ep120_seed43,0.01,pozostałe,496,40.0,36.66977,29.669106,18.430647,9.006153
+csrnet_geom_scale_cosine_ep120_seed43,0.02,"Terraref, fałszywe zliczenia",15,3.0,116.09063,71.39631,44.399513,18.179808
+csrnet_geom_scale_cosine_ep120_seed43,0.02,"Terraref, pozostałe",235,19.0,20.11868,9.252469,53.623573,19.30494
+csrnet_geom_scale_cosine_ep120_seed43,0.02,KSU,355,57.0,21.040138,11.568475,43.148,18.852468
+csrnet_geom_scale_cosine_ep120_seed43,0.02,UQ,281,78.0,79.17942,53.153534,30.22083,18.021463
+csrnet_geom_scale_cosine_ep120_seed43,0.02,pozostałe,496,40.0,36.66977,23.92769,33.517212,19.094912
+csrnet_geom_scale_cosine_ep120_seed43,0.05,"Terraref, fałszywe zliczenia",15,3.0,116.09063,9.814264,90.72872,48.166893
+csrnet_geom_scale_cosine_ep120_seed43,0.05,"Terraref, pozostałe",235,19.0,20.11868,1.8390298,90.54321,49.726032
+csrnet_geom_scale_cosine_ep120_seed43,0.05,KSU,355,57.0,21.040138,3.5697863,82.41585,49.129597
+csrnet_geom_scale_cosine_ep120_seed43,0.05,UQ,281,78.0,79.17942,22.084396,68.992905,47.95127
+csrnet_geom_scale_cosine_ep120_seed43,0.05,pozostałe,496,40.0,36.66977,9.688465,72.91505,49.308502
+csrnet_geom_scale_cosine_ep120_seed44,0.01,"Terraref, fałszywe zliczenia",13,4.0,124.22529,106.6163,14.8911295,8.160232
+csrnet_geom_scale_cosine_ep120_seed44,0.01,"Terraref, pozostałe",237,19.0,18.57726,13.092023,30.189728,9.154708
+csrnet_geom_scale_cosine_ep120_seed44,0.01,KSU,355,57.0,19.275204,14.29778,24.599049,8.895997
+csrnet_geom_scale_cosine_ep120_seed44,0.01,UQ,281,78.0,74.91223,62.86752,15.708414,8.335696
+csrnet_geom_scale_cosine_ep120_seed44,0.01,pozostałe,496,40.0,34.622826,28.051334,18.0165,9.006153
+csrnet_geom_scale_cosine_ep120_seed44,0.02,"Terraref, fałszywe zliczenia",13,4.0,124.22529,83.78695,32.865814,17.903719
+csrnet_geom_scale_cosine_ep120_seed44,0.02,"Terraref, pozostałe",237,19.0,18.57726,8.709622,52.90894,19.31207
+csrnet_geom_scale_cosine_ep120_seed44,0.02,KSU,355,57.0,19.275204,10.462053,43.39892,18.852468
+csrnet_geom_scale_cosine_ep120_seed44,0.02,UQ,281,78.0,74.91223,51.114,30.65782,18.021463
+csrnet_geom_scale_cosine_ep120_seed44,0.02,pozostałe,496,40.0,34.622826,22.627884,33.341587,19.094912
+csrnet_geom_scale_cosine_ep120_seed44,0.05,"Terraref, fałszywe zliczenia",13,4.0,124.22529,18.853573,88.203255,47.42682
+csrnet_geom_scale_cosine_ep120_seed44,0.05,"Terraref, pozostałe",237,19.0,18.57726,1.6400626,91.07623,49.73486
+csrnet_geom_scale_cosine_ep120_seed44,0.05,KSU,355,57.0,19.275204,3.2707338,82.415764,49.129597
+csrnet_geom_scale_cosine_ep120_seed44,0.05,UQ,281,78.0,74.91223,20.17263,70.18921,47.95127
+csrnet_geom_scale_cosine_ep120_seed44,0.05,pozostałe,496,40.0,34.622826,8.95306,73.71951,49.308502

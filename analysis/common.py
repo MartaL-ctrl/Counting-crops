@@ -86,6 +86,16 @@ ALL_RUNS = {
     "yolo11m_default": ("YOLO", "yolo11m_default", 42),
     "yolo11m_geom": ("YOLO", "yolo11m_geom", 42),
     "yolo26m_default_known80": ("YOLO", "default_known80", 42),
+    # eksperymenty uzupełniające z 6.12 (post hoc; nie zmieniają modeli głównych). Pierwsza wersja DM-Count
+    # (csrnet_geom_scale_cosine_ep120_dmcount) pominięta: trening zapadł się do mapy ≈ 0 (błąd skali kosztu OT).
+    "csrnet_geom_scale_cosine_ep120_scale1000": ("CSRNet", "ep120_scale1000", 42),
+    "csrnet_geom_scale_cosine_ep120_crop512": ("CSRNet", "ep120_crop512", 42),
+    "csrnet_geom_scale_cosine_ep120_robust": ("CSRNet", "ep120_robust", 42),
+    "csrnet_geom_scale_cosine_ep120_robust_seed43": ("CSRNet", "ep120_robust", 43),
+    "csrnet_geom_scale_cosine_ep120_robust_seed44": ("CSRNet", "ep120_robust", 44),
+    "csrnet_geom_scale_cosine_ep120_dmcount_v2": ("CSRNet", "ep120_dmcount_v2", 42),
+    "csrnet_geom_scale_cosine_ep120_crop512_seed43": ("CSRNet", "ep120_crop512", 43),
+    "csrnet_geom_scale_cosine_ep120_crop512_seed44": ("CSRNet", "ep120_crop512", 44),
 }
 
 

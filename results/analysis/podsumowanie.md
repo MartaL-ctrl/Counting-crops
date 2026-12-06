@@ -499,7 +499,7 @@ nasycenia; augmentacja skali wydłuża ogon rozkładu (6,5% wycinków powyżej 8
 (seed 42): mediana prawdy 4, sumy mapy 130, z czego 108 pochodzi z komórek ≥ 0,01 (wyraźne plamki); udział tła
 (< 0,01) 17%, podobny jak na innych zdjęciach (16–29%). Próg na mapie dobrany na walidacji = 0 (każdy próg > 0 od razu
 pogarsza walidację: 2,91 → 3,45 przy 0,002), więc progowanie nie pomaga. Wniosek: **CSRNet tworzy na jasnej glebie
-plamki podobne do kłosów**, a nie rozmyte tło; hipoteza „brak progu” odrzucona. (Ziarna 43/44 po zapisaniu map w Colabie.)
+plamki podobne do kłosów**, a nie rozmyte tło; hipoteza „brak progu” odrzucona. Na ziarnach 43 i 44 to samo (próg z walidacji = 0).
 
 **A5. Zdjęcia z ≥ 100 kłosami** (81 zdjęć, 3 ziarna): CSRNet 21,1 / 15,7 / 18,7, YOLO 20,7 / 21,1 / 12,3; różnica
 +0,45, 95% CI po zdjęciach [−1,70; +2,84], po domenach [−3,77; +6,29]. Obie metody zaniżają (bias −17,9 i −15,7).
@@ -510,7 +510,54 @@ YOLO rMAE 9,6% → **7,2%** (bias +3,15 → +0,18), CSRNet 7,3%. Wniosek: **prze
 z progu YOLO dobranego na innych polach; przy progu z tych samych pól metody są równe.** Na nowych polach CSRNet nadal
 traci dużo więcej (37,6% vs 24,2%; wzrost względem znanych pól 5,1 × vs 3,4 ×).
 
-**A1 i A6** (test rozmycia, YOLO bez NMS): po uruchomieniu `notebooks/colab_extra_analyses.ipynb`.
+**A1. Test rozmycia walidacji** (oba modele główne, 3 ziarna; rysunek `uzup_rozmycie_walidacji.png`):
+
+| σ rozmycia [px] | 0 | 1 | 2 | 3 | 4 |
+|---|---|---|---|---|---|
+| ostrość walidacji (mediana) | 725 | 370 | 96 | 29 | 12 |
+| MAE CSRNet (× bez rozmycia) | 2,94 | 3,74 (×1,27) | 8,53 (×2,9) | 14,51 (×4,9) | 21,08 (×7,2) |
+| MAE YOLO26m (× bez rozmycia) | 2,67 | 3,36 (×1,26) | 5,74 (×2,2) | 8,91 (×3,4) | 13,51 (×5,1) |
+| bias CSRNet / YOLO | −0,7 / −0,2 | −2,7 / −1,6 | −8,4 / −4,0 | −14,5 / −4,1 | −21,0 / −4,2 |
+
+Wniosek: przy silniejszym rozmyciu (σ ≥ 2) CSRNet traci wyraźnie więcej i **błąd CSRNet to prawie wyłącznie zaniżanie**
+(bias ≈ −MAE: mapa gaśnie, jak zapaść w KSU), a YOLO myli się w obie strony (bias ok. −4). To wspiera hipotezę, że CSRNet
+opiera się na drobnej teksturze. Zastrzeżenie: przy σ = 1, czyli ostrości zbliżonej do pól KSU i Terraref (164–630), obie metody
+tracą tyle samo (×1,27), więc samo rozmycie tej siły nie tłumaczy całej różnicy na teście; liczy się połączenie z innym wyglądem pól.
+
+**A6. YOLO26m bez NMS** (głowica one-to-one, próg z walidacji, 3 ziarna): walidacja 2,76 vs 2,67 z NMS, test 10,84 vs 9,77,
+≥ 100 kłosów 20,9 vs 18,0. Wniosek: **tryb bez NMS nie jest lepszy**; NMS nie jest przyczyną zaniżania w gęstych łanach (H2 nie wsparta).
+
+---
+
+## 25b. Eksperymenty uzupełniające B1–B4 z treningiem (6.12; PLGrid; post hoc)
+
+Każdy różni się od głównego CSRNet (120 epok) jedną zmianą; reguła zapisana przed startem (dziennik 6.12): wariant lepszy, jeśli na
+walidacji najlepsze MAE i średnia 5 ostatnich ocen są niższe od odniesienia (2,942 ± 0,012 i 3,161 ± 0,043) o ponad 0,1. Test raz,
+po treningach, jako obserwacja post hoc; **modele główne się nie zmieniają**. Tabele: `komplet_wyniki.csv`, `komplet_bootstrap.csv`.
+
+| eksperyment | ziarna | val: najlepsze / 5 ostatnich | reguła | MAE test | test − CSRNet 120 ep. [CI po domenach] | KSU / Terraref / UQ (test) |
+|---|---|---|---|---|---|---|
+| CSRNet 120 epok (odniesienie) | 3 | 2,94 / 3,16 | – | 17,73 ± 0,77 | – | 37,0 / 20,7 / 9,6 |
+| **B1** s = 1000 | 1 | 3,14 / 3,48 | gorzej | 19,72 | +1,99 [+0,94; +3,08] | 40,6 / 24,3 / 10,9 |
+| **B2** wycinek 512 | 1 | **2,64 / 2,84** | **spełniona** | **14,88** | −2,85 [−4,25; −1,46] | 31,9 / 15,0 / 8,4 |
+| **B3** augm. odpornościowa | 3 | 3,34 / 3,58 | gorzej | **13,01 ± 0,18** | **−4,72 [−7,89; −1,50]** | 25,6 / **9,7** / 10,2 |
+| **B4** DM-Count (v1) | 1 | 30,05 / 30,33 | – | 48,80 | trening się zapadł (mapa ≈ 0) | – |
+| YOLO26m default | 3 | 2,67 | – | 9,77 ± 1,33 | – | 14,0 / 10,1 / 10,5 |
+
+- **B1 (s = 1000):** gorzej na walidacji i na teście. Mnożnik 100 był dobrym wyborem dla tego zbioru.
+- **B2 (wycinek 512):** jedyny wariant spełniający regułę na walidacji (−0,30 i −0,32) i lepszy na teście o 2,9 kłosa we wszystkich
+  grupach (1 ziarno). Wcześniejsze przypuszczenie, że większy wycinek nic nie da (384 nie pomógł), się nie potwierdziło.
+  Zgodnie z regułą przy ciekawym wyniku: dodatkowe ziarna (43, 44) z osobną regułą.
+- **B3 (augmentacja odpornościowa):** zgodnie z przewidywaniem na (ostrej) walidacji gorzej, ale **na teście najlepszy CSRNet ze
+  wszystkich** (13,0 ± 0,2; rozrzut ziaren mały): fałszywe zliczenia w Terraref znikają (15 → 0,3 zdjęcia; MAE Terraref 20,7 → 9,7,
+  tyle co YOLO), zapaść w KSU maleje (98 → 16 zdjęć; MAE KSU 37,0 → 25,6), nachylenie predykcja vs prawda 0,62 → 0,80 (jak YOLO).
+  To bezpośrednio potwierdza przyczyny błędów z sekcji 10a (prześwietlona gleba, miękkie zdjęcia). YOLO nadal lepsze (+3,2 kłosa,
+  CI [+0,8; +6,2]), z wyjątkiem zdjęć ≤ 34 (różnica −0,3, nieistotna). Walidacja tego nie pokazała, bo nie ma takich zdjęć: kolejny
+  przykład, że wybór na walidacji przy przesunięciu domen jest zawodny.
+- **B4 (DM-Count):** pierwsza wersja nie zadziałała: od 1. epoki mapa ≈ 0 (MAE wal. 30, bias −30). Przyczyna (sprawdzona na gradientach):
+  przy koszcie OT w pikselach gradient OT jest ok. 700 × większy od gradientu straty liczby i zbija mapę do zera. Poprawka: współrzędne
+  znormalizowane (opcja norm-cood oficjalnego kodu; ten sam plan transportu, gradient OT 0,67 vs 16) — trening v2 do uruchomienia.
+  Wynik v1 to błąd adaptacji, nie ocena metody DM-Count.
 
 ---
 

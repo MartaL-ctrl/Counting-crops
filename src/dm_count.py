@@ -35,9 +35,16 @@ def sinkhorn_log(a: torch.Tensor, b: torch.Tensor, cost: torch.Tensor, reg: floa
 
 class DMCountLoss:
     def __init__(self, crop_size: int, stride: int, w_ot: float = 0.1, w_tv: float = 0.01, reg: float = 10.0,
-                 n_iter: int = 100) -> None:
+                 n_iter: int = 100, norm_coords: bool = False) -> None:
+        """norm_coords=True: koszt we współrzędnych znormalizowanych do [-1, 1] (opcja norm-cood oficjalnego kodu), a ε
+        przeskalowane tak samo (ε · (2 / crop_size)²), więc plan transportu jest identyczny jak w pikselach; zmienia się
+        tylko skala potencjału β i gradientu OT (≈ (2 / crop_size)² razy mniejsza). W pikselach (norm_coords=False)
+        gradient OT jest przy wycinku 256 ok. 700 × większy od gradientu straty liczby i zbija mapę do zera
+        (pierwszy trening B4 z 6.12, dziennik)."""
         self.c, self.stride = crop_size, stride
-        self.w_ot, self.w_tv, self.reg, self.n_iter = w_ot, w_tv, reg, n_iter
+        self.coord_scale = 2.0 / crop_size if norm_coords else 1.0
+        self.w_ot, self.w_tv, self.n_iter = w_ot, w_tv, n_iter
+        self.reg = reg * self.coord_scale ** 2
         self.out = crop_size // stride
 
     def point_map(self, points: list[torch.Tensor], device) -> torch.Tensor:
@@ -68,8 +75,8 @@ class DMCountLoss:
             if len(p) == 0:
                 continue
             p = p.to(device)
-            x_dis = (p[:, 0:1] - cood[None, :]) ** 2           # (n, out)
-            y_dis = (p[:, 1:2] - cood[None, :]) ** 2           # (n, out)
+            x_dis = ((p[:, 0:1] - cood[None, :]) * self.coord_scale) ** 2   # (n, out)
+            y_dis = ((p[:, 1:2] - cood[None, :]) * self.coord_scale) ** 2   # (n, out)
             cost = (y_dis[:, :, None] + x_dis[:, None, :]).reshape(len(p), -1)   # (n, out*out), indeks = wiersz*out + kolumna
             with torch.no_grad():
                 source = normed[i, 0].reshape(-1)

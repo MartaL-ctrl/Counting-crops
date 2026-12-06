@@ -172,7 +172,7 @@ def main() -> None:
         from src.dm_count import DMCountLoss, collate_with_points
         dm_loss = DMCountLoss(cfg["crop_size"], cfg["downsample"], w_ot=float(cfg.get("dm_w_ot", 0.1)),
                               w_tv=float(cfg.get("dm_w_tv", 0.01)), reg=float(cfg.get("dm_reg", 10.0)),
-                              n_iter=int(cfg.get("dm_iter", 100)))
+                              n_iter=int(cfg.get("dm_iter", 100)), norm_coords=bool(cfg.get("dm_norm_coords", False)))
         collate = collate_with_points
     loader = DataLoader(train_ds, batch_size=cfg["batch_size"], shuffle=True, num_workers=cfg["num_workers"],
                         worker_init_fn=seed_worker, generator=loader_gen, collate_fn=collate)

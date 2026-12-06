@@ -1045,3 +1045,21 @@ Wszystkie po obejrzeniu wyników testu, więc w pracy jako **eksperymenty uzupe�
   (`blur_test.py`), szczególnie B3, bo zwykła walidacja nie zawiera miękkich zdjęć.
 - B1, B2, B4 po 1 ziarnie (przy ciekawym wyniku dodatkowe ziarna z osobną regułą), B3 3 ziarna.
 - Uwaga przewidywana: B3 na walidacji raczej bez zmiany (walidacja ostra), główny sprawdzian to rozmyta walidacja i test post hoc.
+
+### 2026-12-06: wyniki A1, A6 (Colab) i B1–B4 (PLGrid); decyzje według reguł
+
+- Pliki: z Colaba `do_pobrania.zip` (30 CSV rozmycia, 6 × bez NMS, mapy CSRNet s43/s44); z Atheny 6 treningów (commit 6adbcbf,
+  zadania 3612030–3612035, 120/120 epok, bez duplikatów) z ocenami walidacyjnymi i testowymi (zadanie 3612036).
+- **A1** (rozmycie walidacji): CSRNet ×7,2 przy σ = 4 (bias ≈ −MAE, mapa gaśnie), YOLO ×5,1 (bias ok. −4); przy σ = 1 obie ×1,27.
+- **A6** (YOLO bez NMS): gorzej niż z NMS (wal. 2,76 vs 2,67; test 10,84 vs 9,77); H2 nie wsparta. **A4** na 3 ziarnach: próg = 0.
+- **Reguły B (z 6.12):** B1 s = 1000 — niespełniona (gorzej: 3,14 / 3,48; test 19,72). **B2 wycinek 512 — spełniona** (2,64 / 2,84;
+  test 14,88). B3 augmentacja odpornościowa — niespełniona na walidacji (3,34 / 3,58), ale test 13,01 ± 0,18 (najlepszy CSRNet;
+  Terraref 9,7, fałszywe zliczenia ≈ 0, zapaść KSU 98 → 16). Wyniki testu jako obserwacje post hoc; model główny bez zmian.
+- **B4 DM-Count v1: trening zapadł się** (od 1. epoki mapa ≈ −0,008 kłosa na zdjęcie; MAE wal. 30,05, test 48,80). Diagnoza bez treningu
+  (gradienty na jednej paczce, start z wag głównego CSRNet): norma gradientu OT 11 032 vs 16 dla straty liczby, suma gradientu OT
+  +320 609 (ciągnie masę w dół). Poprawka: `dm_norm_coords: true` w `src/dm_count.py` (koszt w [−1, 1], ε × (2/256)²; plan transportu
+  identyczny, różnica 0,0; gradient OT 0,67). Konfiguracje `..._dmcount_v2.yaml`, `colab_smoke_dmcount_v2.yaml`.
+- **Reguła B4 v2 (przed startem):** jak dla B1–B4 (oba kryteria lepsze o > 0,1 od 2,942 / 3,161); dodatkowo warunek poprawności: krótka
+  próba musi dawać predykcje zróżnicowane (odchylenie > 1 kłosa), inaczej pełny trening nie rusza. Test raz, post hoc. 1 ziarno.
+- **Reguła B2 dodatkowe ziarna (przed startem):** `..._crop512_seed43/44`; wynik = średnia ± sd z 3 ziaren; poprawa realna, jeśli
+  różnica średnich od 2,942 jest większa niż 2 sd; test raz dla obu ziaren, post hoc. Ocena modeli B na rozmytej walidacji: `slurm/blur.sh`.
