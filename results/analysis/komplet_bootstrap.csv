@@ -19,22 +19,22 @@ YOLO26m default (3) − YOLO26m geom (3),wszystkie,0.1174626145682585,[-0.17; +0
 YOLO26m default (3) − YOLO26m geom (3),≤34,0.1939825811559778,[-0.31; +0.70],[-0.73; +1.42],False
 YOLO26m default (3) − YOLO26m geom (3),35–54,0.5015151515151517,[+0.09; +0.90],[-1.38; +2.18],False
 YOLO26m default (3) − YOLO26m geom (3),>54,-0.2687140115163148,[-0.78; +0.24],[-3.06; +2.61],False
-YOLOv8m default − YOLO26m default (3),wszystkie,1.7479498311625663,[+1.42; +2.06],[+0.57; +2.93],True
-YOLOv8m default − YOLO26m default (3),≤34,-0.6278701504354712,[-1.32; +0.03],[-1.29; +0.60],False
-YOLOv8m default − YOLO26m default (3),35–54,2.4530303030303027,[+2.03; +2.87],[+0.67; +4.21],True
-YOLOv8m default − YOLO26m default (3),>54,3.072296865003199,[+2.59; +3.55],[+1.73; +4.10],True
-YOLO11m default − YOLO26m default (3),wszystkie,3.1039556198745775,[+2.75; +3.48],[+1.05; +5.52],True
-YOLO11m default − YOLO26m default (3),≤34,0.8281868566904196,[+0.37; +1.29],[+0.16; +2.41],True
-YOLO11m default − YOLO26m default (3),35–54,3.1143939393939393,[+2.57; +3.69],[+0.99; +5.37],True
-YOLO11m default − YOLO26m default (3),>54,4.9341010876519515,[+4.20; +5.69],[+1.61; +8.45],True
-YOLOv8m geom − YOLO26m geom (3),wszystkie,1.6989869753979736,[+1.45; +1.94],[+0.40; +3.14],True
-YOLOv8m geom − YOLO26m geom (3),≤34,-0.5692794932699919,[-1.05; -0.13],[-1.53; +1.44],False
-YOLOv8m geom − YOLO26m geom (3),35–54,2.209090909090909,[+1.87; +2.55],[+1.07; +3.36],True
-YOLOv8m geom − YOLO26m geom (3),>54,3.1010876519513753,[+2.69; +3.51],[+1.55; +4.82],True
-YOLO11m geom − YOLO26m geom (3),wszystkie,2.1881331403762663,[+1.93; +2.45],[+1.15; +3.19],True
-YOLO11m geom − YOLO26m geom (3),≤34,-0.21773555027711788,[-0.78; +0.30],[-1.29; +1.51],False
-YOLO11m geom − YOLO26m geom (3),35–54,2.790909090909091,[+2.44; +3.16],[+1.71; +3.93],True
-YOLO11m geom − YOLO26m geom (3),>54,3.623160588611644,[+3.25; +4.00],[+2.61; +4.46],True
+YOLOv8m default (3) − YOLO26m default (3),wszystkie,0.3229618909792571,[+0.12; +0.53],[-0.32; +1.05],False
+YOLOv8m default (3) − YOLO26m default (3),≤34,-0.7806809184481394,[-1.16; -0.42],[-1.21; +0.16],False
+YOLOv8m default (3) − YOLO26m default (3),35–54,0.828030303030303,[+0.54; +1.11],[+0.05; +1.70],True
+YOLOv8m default (3) − YOLO26m default (3),>54,0.7882277671145234,[+0.44; +1.16],[-0.16; +1.79],False
+YOLO11m default (3) − YOLO26m default (3),wszystkie,1.4493487698986973,[+1.22; +1.69],[+0.32; +2.79],True
+YOLO11m default (3) − YOLO26m default (3),≤34,0.14014251781472678,[-0.19; +0.46],[-0.32; +1.19],False
+YOLO11m default (3) − YOLO26m default (3),35–54,1.6984848484848483,[+1.35; +2.06],[+0.40; +3.07],True
+YOLO11m default (3) − YOLO26m default (3),>54,2.2968650031989766,[+1.85; +2.76],[+0.55; +4.22],True
+YOLOv8m geom (3) − YOLO26m geom (3),wszystkie,1.316690786300048,[+1.07; +1.56],[-0.15; +2.98],False
+YOLOv8m geom (3) − YOLO26m geom (3),≤34,-0.42042755344418037,[-0.82; -0.05],[-1.25; +1.45],False
+YOLOv8m geom (3) − YOLO26m geom (3),35–54,1.8530303030303028,[+1.49; +2.21],[+0.49; +3.25],True
+YOLOv8m geom (3) − YOLO26m geom (3),>54,2.2674344209852846,[+1.80; +2.74],[-0.10; +4.74],False
+YOLO11m geom (3) − YOLO26m geom (3),wszystkie,2.0082006753497343,[+1.79; +2.23],[+0.92; +3.11],True
+YOLO11m geom (3) − YOLO26m geom (3),≤34,-0.15676959619952507,[-0.58; +0.24],[-1.17; +1.68],False
+YOLO11m geom (3) − YOLO26m geom (3),35–54,2.226515151515151,[+1.94; +2.52],[+1.41; +3.07],True
+YOLO11m geom (3) − YOLO26m geom (3),>54,3.5732565579014715,[+3.24; +3.91],[+2.55; +4.56],True
 "CSRNet kara λ=0,01 − CSRNet 120 ep. (3)",wszystkie,1.2567405562146643,[+0.97; +1.56],[+0.03; +3.17],True
 "CSRNet kara λ=0,01 − CSRNet 120 ep. (3)",≤34,2.9277044890291237,[+2.04; +3.86],[+0.01; +6.95],True
 "CSRNet kara λ=0,01 − CSRNet 120 ep. (3)",35–54,0.7559924606915674,[+0.47; +1.08],[-0.02; +1.77],False
@@ -51,10 +51,10 @@ B1 s = 1000 − CSRNet 120 ep. (3),wszystkie,1.9878035645210046,[+1.79; +2.19],[
 B1 s = 1000 − CSRNet 120 ep. (3),≤34,1.9473722650168535,[+1.41; +2.52],[+0.17; +4.24],True
 B1 s = 1000 − CSRNet 120 ep. (3),35–54,1.4092245534752355,[+1.20; +1.62],[+0.68; +2.16],True
 B1 s = 1000 − CSRNet 120 ep. (3),>54,2.5091017256561026,[+2.28; +2.73],[+1.28; +3.54],True
-B2 wycinek 512 − CSRNet 120 ep. (3),wszystkie,-2.846164062567167,[-3.16; -2.55],[-4.25; -1.46],True
-B2 wycinek 512 − CSRNet 120 ep. (3),≤34,-3.294991996190139,[-4.16; -2.50],[-5.89; -0.54],True
-B2 wycinek 512 − CSRNet 120 ep. (3),35–54,-1.9096594769665687,[-2.25; -1.58],[-3.16; -0.79],True
-B2 wycinek 512 − CSRNet 120 ep. (3),>54,-3.274389509033562,[-3.59; -2.95],[-4.68; -1.73],True
+B2 wycinek 512 (3) − CSRNet 120 ep. (3),wszystkie,-2.3702311598133248,[-2.64; -2.11],[-3.65; -1.17],True
+B2 wycinek 512 (3) − CSRNet 120 ep. (3),≤34,-2.8921294911343813,[-3.66; -2.18],[-5.32; -0.38],True
+B2 wycinek 512 (3) − CSRNet 120 ep. (3),35–54,-1.5666951329997092,[-1.87; -1.27],[-2.60; -0.64],True
+B2 wycinek 512 (3) − CSRNet 120 ep. (3),>54,-2.6271153331565613,[-2.91; -2.35],[-3.85; -1.32],True
 B3 augm. odpornościowa (3) − CSRNet 120 ep. (3),wszystkie,-4.719068279809787,[-5.67; -3.87],[-7.89; -1.50],True
 B3 augm. odpornościowa (3) − CSRNet 120 ep. (3),≤34,-6.819647309676296,[-9.67; -4.32],[-11.33; -0.17],True
 B3 augm. odpornościowa (3) − CSRNet 120 ep. (3),35–54,-2.0056374962185366,[-2.55; -1.46],[-4.38; -0.14],True
@@ -63,7 +63,23 @@ B3 augm. odpornościowa (3) − YOLO26m default (3),wszystkie,3.2428001383451583
 B3 augm. odpornościowa (3) − YOLO26m default (3),≤34,-0.27585549026845674,[-0.93; +0.35],[-0.97; +1.36],False
 B3 augm. odpornościowa (3) − YOLO26m default (3),35–54,3.386045720418294,[+2.84; +3.93],[+1.17; +6.05],True
 B3 augm. odpornościowa (3) − YOLO26m default (3),>54,5.965114847623759,[+5.17; +6.75],[+1.62; +10.52],True
-B2 wycinek 512 − YOLO26m default (3),wszystkie,5.115704355587778,[+4.39; +5.89],[+1.23; +9.60],True
-B2 wycinek 512 − YOLO26m default (3),≤34,3.2487998232177016,[+1.66; +5.13],[+0.19; +5.01],True
-B2 wycinek 512 − YOLO26m default (3),35–54,3.4820237396702622,[+2.75; +4.24],[+0.55; +7.30],True
-B2 wycinek 512 − YOLO26m default (3),>54,8.003969766588755,[+6.82; +9.24],[+0.44; +16.11],True
+B2 wycinek 512 (3) − YOLO26m default (3),wszystkie,5.59163725834162,[+4.83; +6.41],[+1.55; +10.21],True
+B2 wycinek 512 (3) − YOLO26m default (3),≤34,3.6516623282734595,[+1.95; +5.66],[+0.34; +5.57],True
+B2 wycinek 512 (3) − YOLO26m default (3),35–54,3.8249880836371224,[+3.08; +4.61],[+0.71; +7.85],True
+B2 wycinek 512 (3) − YOLO26m default (3),>54,8.651243942465754,[+7.44; +9.92],[+0.86; +16.85],True
+B2 wycinek 512 (3) − B3 augm. odpornościowa (3),wszystkie,2.3488371199964617,[+1.68; +3.10],[+0.16; +4.68],True
+B2 wycinek 512 (3) − B3 augm. odpornościowa (3),≤34,3.927517818541916,[+2.00; +6.19],[-0.25; +6.24],False
+B2 wycinek 512 (3) − B3 augm. odpornościowa (3),35–54,0.4389423632188278,[+0.02; +0.85],[-1.10; +2.24],False
+B2 wycinek 512 (3) − B3 augm. odpornościowa (3),>54,2.6861290948419945,[+2.02; +3.40],[-1.25; +7.20],False
+Faster R-CNN − YOLO26m default (3),wszystkie,1.5909310178485285,[+1.20; +1.99],[-0.44; +4.09],False
+Faster R-CNN − YOLO26m default (3),≤34,-2.2311955661124308,[-2.92; -1.58],[-3.22; -0.04],True
+Faster R-CNN − YOLO26m default (3),35–54,1.0984848484848484,[+0.66; +1.55],[-0.39; +2.86],False
+Faster R-CNN − YOLO26m default (3),>54,5.0953294945617404,[+4.42; +5.77],[+1.65; +8.40],True
+Faster R-CNN − CSRNet 120 ep. (3),wszystkie,-6.370937400306415,[-7.55; -5.28],[-12.30; -0.18],True
+Faster R-CNN − CSRNet 120 ep. (3),≤34,-8.774987385520271,[-11.76; -6.14],[-13.57; -1.22],True
+Faster R-CNN − CSRNet 120 ep. (3),35–54,-4.293198368151983,[-5.21; -3.34],[-9.29; +0.01],False
+Faster R-CNN − CSRNet 120 ep. (3),>54,-6.1830297810605765,[-7.92; -4.50],[-18.18; +5.13],False
+Faster R-CNN − B3 augm. odpornościowa (3),wszystkie,-1.6518691204966292,[-2.12; -1.18],[-5.18; +2.03],False
+Faster R-CNN − B3 augm. odpornościowa (3),≤34,-1.955340075843974,[-2.42; -1.51],[-2.75; -0.73],True
+Faster R-CNN − B3 augm. odpornościowa (3),35–54,-2.2875608719334455,[-2.90; -1.67],[-5.27; +0.65],False
+Faster R-CNN − B3 augm. odpornościowa (3),>54,-0.8697853530620203,[-1.95; +0.20],[-8.14; +6.09],False
