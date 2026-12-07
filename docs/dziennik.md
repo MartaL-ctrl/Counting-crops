@@ -1115,3 +1115,26 @@ Wszystkie post hoc (po obejrzeniu wyników testu); modele główne bez zmian; te
   więc zysk B2 na teście ma inną przyczynę (kontekst / gęstsze wycinki).
 - Rysunek zbiorczy B1–B3 na teście: `figures/uzup_eksperymenty_B_test.{pdf,png}` (MAE łącznie i w rodzinach domen, zapaść i fałszywe zliczenia;
   tabela `results/analysis/uzup_eksperymenty_B_test.csv`; notebook 18). Ziarna B2 (43, 44) dołączą się automatycznie po pobraniu.
+
+### 2026-12-06: B2 (wycinek 512), ziarna 43 i 44 — walidacja
+
+- Pobrane `csrnet_geom_scale_cosine_ep120_crop512_seed43/44` (zadania 3613211/12): `history.csv`, `best.pt`, `eval_validation`.
+  Brak jeszcze `eval_test` i plików rozmycia dla tych ziaren.
+- Reguła (zapisana przed treningiem: oba kryteria niższe o > 0,1 od CSRNet 120 epok, 3 ziarna):
+  najlepsze MAE walidacji 2,644 / 2,707 / 2,620 → **2,657 ± 0,045** (wzorzec 2,942 ± 0,012, różnica −0,29);
+  średnia 5 ostatnich ewaluacji 2,844 / 3,002 / 2,816 → **2,887 ± 0,100** (wzorzec 3,160 ± 0,043, różnica −0,27).
+  **Reguła spełniona**, także dla każdego ziarna osobno; najlepsza epoka 82–96 (jak w modelu głównym).
+- Następny krok: test raz na ziarno (`test_crop512`) i rozmycie (`blur_crop512`), potem średnia testowa B2 z 3 ziaren.
+
+### 2026-12-07: wyniki B2 (3 ziarna), B6, B7, B8, B10
+
+- Pobrane z Atheny: 19 modeli (`pobierz_wyniki.ps1`), `eval_test` ziaren 43/44 B2 (`pobierz_eval_test.ps1`), rozmycie B2 (scp).
+  Przeliczone notebooki 01 (spójność OK), 02, 16, 18; analiza reguł skryptem (scratchpad `analiza_b678.py`); nowy rysunek `uzup_znane_nowe_pola`.
+- **B2:** test 15,36 ± 0,41 (ziarna 14,88 / 15,64 / 15,56); −2,37 vs CSRNet 120 epok (CI po domenach [−3,62; −1,13]). Poprawa realna, ale
+  mniejsza niż z 1 ziarna; gorszy od B3 i YOLO. Przy rozmyciu traci jak główny CSRNet (wszystkie 3 ziarna).
+- **B6:** YOLOv8m i YOLO11m z 3 ziarnami nie różnią się od YOLO26m wg reguły (największa różnica 11m geom +2,01 przy 2 sd = 2,15).
+- **B8:** Faster R-CNN test 11,36 (bias −11,1), między YOLO a CSRNet; brak zapaści i fałszywych zliczeń; najsłabszy na UQ.
+- **B7:** reguła spełniona: znane pola CSRNet − YOLO (próg ze znanych) +1,12 pp w 2 sd; nowe pola +13,3 pp > 2 sd → wniosek utrzymany.
+- **B10:** bez przecieku znane pola CSRNet 7,69 ± 0,13, YOLO 7,18 ± 0,14 (+0,51 pp, spójne między ziarnami); nowe pola +12,6 pp.
+  Przeciek wycinków praktycznie nie zmieniał błędu (≤ 0,6 pp), więc wcześniejsze zdanie „test znanych pól zbyt optymistyczny” poprawione
+  w podsumowaniu (25c): sąsiedzi istnieli, ale nie zaniżali błędu.

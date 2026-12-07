@@ -1,6 +1,6 @@
 analiza,wynik
 A2 CSRNet,"ρ: MAE -0.69, MAE śr. po domenach -0.55, rMAE śr. po domenach -0.71, MAE śr. po grupach -0.52, MAE najgorszej domeny -0.52, MAE ważone grupami testu -0.52, błąd względny na zdjęcie -0.48"
-A2 YOLO,"ρ: MAE +0.89, MAE śr. po domenach +0.71, rMAE śr. po domenach +0.60, MAE śr. po grupach +0.20, MAE najgorszej domeny +0.09, MAE ważone grupami testu +0.09, błąd względny na zdjęcie +0.71"
+A2 YOLO,"ρ: MAE +0.77, MAE śr. po domenach +0.77, rMAE śr. po domenach +0.60, MAE śr. po grupach +0.49, MAE najgorszej domeny +0.31, MAE ważone grupami testu +0.49, błąd względny na zdjęcie +0.43"
 A3,"wycinki crop_only: p99 8, maks. 17; geom_scale: p99 13, maks. 33; okna UQ_5: mediana 8, 43% powyżej p99 crop_only"
 A4,"3 ziarna z mapami; próg z walidacji: MAE test 17.73 → 17.73, Terraref 20.7 → 20.7, KSU 36.9 → 36.9, fałszywe 15 → 15"
 A5,"81 zdjęć: CSRNet 21.1 / 15.7 / 18.7, YOLO 20.7 / 21.1 / 12.3; różnica +0.45, CI po zdjęciach [-1.70; +2.84], po domenach [-3.77; +6.29]"

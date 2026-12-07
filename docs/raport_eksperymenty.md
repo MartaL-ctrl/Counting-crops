@@ -1569,3 +1569,9 @@ odległość domeny od najbliższej domeny uczącej. Przewaga YOLO = rMAE CSRNet
   23,25 (×7,4); B2 2,64 / 8,78 / 20,41 (×7,7); **B3 3,34 / 5,20 / 8,51 (×2,6; bias −5,9 przy σ = 4, ≈ 0 do σ = 3)**; YOLO26m 2,67 / 5,74 / 13,51 (×5,1).
   B3 nie zapada się przy rozmyciu (ale rozmycie było w jego treningu); poprawa B2 na teście nie wynika z odporności na rozmycie.
 - **B4 DM-Count v2** (współrzędne znormalizowane): krótka próba zapadnięta (−0,05 ± 0,003 vs 23,9 ± 8,0 dla MSE) → przerwany. B4 nieudany (2 próby).
+- **B2 ziarna 43/44** (walidacja): najlepsze MAE 2,657 ± 0,045 vs 2,942 ± 0,012; średnia 5 ostatnich 2,887 ± 0,100 vs 3,160 ± 0,043 → reguła spełniona na 3 ziarnach. Test ziaren 43/44 w toku.
+- **B2 test, 3 ziarna:** 15,36 ± 0,41 (−2,37 vs CSRNet 120 epok, CI po domenach [−3,62; −1,13]); gorszy od B3 (13,01) i YOLO (9,77). Rozmycie jak CSRNet.
+- **B6 generacje YOLO (3 ziarna, test):** YOLO26m 9,77 / 9,65 (default / geom), YOLOv8m 10,09 / 10,97, YOLO11m 11,22 / 11,66; żadna różnica nie spełnia reguły (> 2 sd i CI po domenach bez 0).
+- **B8 Faster R-CNN:** walidacja 2,92, test 11,36 (bias −11,1); vs YOLO26m +1,59 (CI po domenach [−0,47; +4,20]), vs CSRNet −6,37; bez zapaści i fałszywych zliczeń, słaby na UQ (20,0).
+- **B7 known80 (3 ziarna), rMAE znane / nowe:** CSRNet 8,3 / 36,2; YOLO 7,2 (próg ze znanych pól) / 22,9 → na znanych równe (w 2 sd), na nowych CSRNet +13,3 pp.
+- **B10 known80g bez przecieku (3 ziarna):** CSRNet 7,7 / 35,9; YOLO 7,2 / 23,4. Przeciek nie zaniżał błędu (zmiana ≤ 0,6 pp). Rysunek `uzup_znane_nowe_pola.png`.
