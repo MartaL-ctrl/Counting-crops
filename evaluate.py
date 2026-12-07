@@ -31,7 +31,7 @@ import numpy as np
 import torch
 
 from src.dataset import GWHDDensityDataset, load_split
-from src.model import CSRNet
+from src.model import csrnet_from_checkpoint
 from src.utils import count_metrics, load_checkpoint
 from train import evaluate, resolve, write_csv
 
@@ -118,8 +118,7 @@ def main() -> None:
                                  box_sigma_factor=cfg.get("box_sigma_factor", 0.25))
 
     out_dir.mkdir(parents=True, exist_ok=True)  # dopiero po sprawdzeniach argumentów
-    model = CSRNet(pretrained=False).to(device)  # wagi i tak z checkpointu - bez pobierania VGG16
-    model.load_state_dict(ckpt["model"])
+    model = csrnet_from_checkpoint(ckpt, device)  # wagi z checkpointu (bez pobierania VGG16), aktywacja wyjścia z konfiguracji
 
     edges = count_group_edges(data_zip, args.n_groups)
     labels = group_labels(edges)

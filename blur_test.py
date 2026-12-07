@@ -38,12 +38,11 @@ def blurred(zf, name, sigma):
 
 
 def run_csrnet(ckpt_path, df, zf, sigma, device):
-    from src.model import CSRNet
+    from src.model import csrnet_from_checkpoint
 
     ckpt = torch.load(ckpt_path, map_location=device, weights_only=False)
     scale = float(ckpt["config"]["density_scale"])
-    net = CSRNet(pretrained=False).to(device).eval()
-    net.load_state_dict(ckpt["model"])
+    net = csrnet_from_checkpoint(ckpt, device).eval()
     mean = torch.tensor(IMAGENET_MEAN, device=device).view(1, 3, 1, 1)
     std = torch.tensor(IMAGENET_STD, device=device).view(1, 3, 1, 1)
     preds = []

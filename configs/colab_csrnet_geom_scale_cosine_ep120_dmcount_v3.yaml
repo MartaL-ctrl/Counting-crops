@@ -1,0 +1,48 @@
+# B4 v3: CSRNet 120 epok ze stratą DM-Count, poprawiona po dwóch zapadnięciach (v1, v2). Diagnoza i kontrole: check_dm_count.py,
+# dziennik 8.12. Przyczyna zapadania: mapa startowała z masą ≈ 0,002 kłosa na wycinek, a gradienty OT i TV mają czynnik 1 / masa,
+# więc zbijały mapę poniżej zera (clamp zeruje tam gradient) i stan „mapa ≈ 0” był stabilny.
+# Zmiany względem v2 (reszta identyczna jak colab_csrnet_geom_scale_cosine_ep120.yaml):
+#   output_activation: softplus      - mapa zawsze dodatnia, bez martwej strefy (oficjalny DM-Count: ReLU na wyjściu)
+#   output_bias_from_data: true      - na starcie suma mapy ≈ średnia liczba kłosów (masa ≈ 2,8 na wycinek zamiast 0,002)
+#   dm_min_mass: 1.0                 - mianownik normalizacji ≥ 1 kłos (zabezpieczenie)
+#   dm_w_ot: 1.0 (współrz. znorm.)   - stosunek gradientu OT do gradientu liczby na starcie 0,02–0,13 (3–10 kłosów na wycinek),
+#                                      w zakresie oficjalnego DM-Count na tłumach (0,03–1,1 przy 100–1000 osób, piksele, w_ot 0,1);
+#                                      w pikselach było 30–400 (v1), znorm. z w_ot 0,1: 0,002–0,013 (OT prawie bez wpływu)
+# Eksperyment uzupełniający (post hoc). Reguła jak B1–B4 (dziennik 6.12 i 8.12): wybór tylko na walidacji, test raz.
+# PLGrid: najpierw krótka próba configs/colab_smoke_dmcount_v3.yaml, potem:
+#   sbatch -J csr_dmcount3 slurm/train.sh configs/colab_csrnet_geom_scale_cosine_ep120_dmcount_v3.yaml
+
+run_name: csrnet_geom_scale_cosine_ep120_dmcount_v3
+loss: dmcount     # mse (model główny) | dmcount
+output_activation: softplus   # brak = model główny (wyjście liniowe)
+output_bias_from_data: true
+dm_min_mass: 1.0  # [kłosy] dolne ograniczenie masy w normalizacji mapy
+dm_w_ot: 1.0      # waga straty OT (przy współrzędnych znormalizowanych; uzasadnienie w nagłówku)
+dm_w_tv: 0.01     # waga straty TV
+dm_reg: 10.0      # ε w algorytmie Sinkhorna (koszt w px²)
+dm_iter: 100      # iteracje Sinkhorna
+dm_norm_coords: true  # koszt w [-1, 1], ε przeskalowane (ten sam plan transportu, mniejszy gradient OT)
+seed: 42
+
+data_zip: /content/data/gwhd_2021.zip
+output_dir: /content/drive/MyDrive/counting-crops/outputs
+
+sigma: 10.0          # [px] hipoteza; ewentualna zmiana tylko na podstawie walidacji
+downsample: 8
+density_scale: 100.0
+kernel: fixed        # fixed (stała sigma) | box (sigma z wymiarów ramki, box_sigma_factor)
+box_sigma_factor: 0.25
+
+crop_size: 256
+augmentation: geom_scale  # crop_only | thesis_aug | geom_scale (src/dataset.py: AUGMENTATION_PROFILES); tylko train
+n_train: null        # wszystkie 3657 obrazów uczących
+n_val: null          # wszystkie 1476 obrazów walidacyjnych
+eval_train: false    # MAE na 3657 pełnych obrazach uczących trwałoby dłużej niż walidacja
+
+epochs: 120
+eval_every: 2
+batch_size: 4
+lr: 1.0e-5
+lr_schedule: cosine    # constant | cosine
+weight_decay: 0.0
+num_workers: 2

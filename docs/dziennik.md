@@ -1138,3 +1138,40 @@ Wszystkie post hoc (po obejrzeniu wyników testu); modele główne bez zmian; te
 - **B10:** bez przecieku znane pola CSRNet 7,69 ± 0,13, YOLO 7,18 ± 0,14 (+0,51 pp, spójne między ziarnami); nowe pola +12,6 pp.
   Przeciek wycinków praktycznie nie zmieniał błędu (≤ 0,6 pp), więc wcześniejsze zdanie „test znanych pól zbyt optymistyczny” poprawione
   w podsumowaniu (25c): sąsiedzi istnieli, ale nie zaniżali błędu.
+
+### 2026-12-08: wartości do tekstu pracy; notebook 16 z 3 ziarnami generacji YOLO i B2 oraz Faster R-CNN
+
+- `docs/wartosci_do_pracy_2026-12-08.md`: liczby do komórek `% TODO (Marta)` (tabela testowa 5.9, bootstrap, walidacja 5.7, tabela B 5.17,
+  bibliografia Faster R-CNN).
+- Notebook 16 (generator `make_nb16.py`): porównania YOLOv8m i YOLO11m oraz B2 liczone z 3 ziaren (wcześniej 1 ziarno: np. YOLOv8m default
+  − YOLO26m +1,75, teraz +0,32); dopisane wiersze Faster R-CNN (− YOLO26m +1,59, CI po domenach [−0,44; +4,09]; − CSRNet −6,37) oraz
+  known80g. Tabele `komplet_wyniki.csv`, `komplet_bootstrap.csv` przeliczone.
+- `figures/dane_augmentacja.{pdf,png}` skopiowane z `outputs/figures/` (wersja z wierszem geom_scale).
+
+### 2026-12-08: B4 v3, DM-Count po diagnozie zapadania (reguły przed startem)
+
+- **Diagnoza** (`check_dm_count.py`, bez treningu: jedna partia 4 wycinków na CPU, bez kroku optymalizatora):
+  - gradient OT poprawny: potencjał β z Sinkhorna = różnica skończona kosztu OT (0,239623 / 0,239623), reguła łańcuchowa względem
+    nieznormalizowanej mapy zgodna (59,8159 / 59,8159);
+  - **przyczyna zapadania v1 i v2:** w inicjalizacji (wagi wyjścia N(0; 0,01), bias 0) masa mapy wynosi 0,002 kłosa na wycinek
+    (wycinki mają 1–3 kłosy). Gradienty OT i TV mają czynnik 1 / masa, a w v1 (piksele) gradient OT był 4 · 10⁵ razy większy od gradientu
+    straty liczby (w v2 23 razy). Spychały komórki poniżej zera, gdzie `clamp(min=0)` zeruje gradient OT/TV; stan „mapa ≈ 0” jest stabilny,
+    a Adam po ogromnych gradientach praktycznie wygasza sygnał straty liczby. Oficjalny DM-Count tego nie ma: ReLU na wyjściu i 100–1000
+    osób na wycinek (masa startowa duża).
+- **Poprawki v3** (`src/dm_count.py`, `src/model.py`, `train.py`; model główny i stare konfiguracje bez zmian, sprawdzone: model główny
+  wczytany nowym sposobem daje identyczną sumę mapy):
+  1. wyjście przez softplus (`output_activation: softplus`): mapa zawsze dodatnia, gradient wszędzie; ta sama mapa w stracie i w ocenie
+     (`csrnet_from_checkpoint` w `evaluate.py`, `blur_test.py`, `save_predictions.py` czyta aktywację z konfiguracji checkpointu);
+  2. bias wyjścia z danych (`output_bias_from_data`): na starcie suma mapy ≈ średnia liczba kłosów (masa 2,8 na wycinek zamiast 0,002);
+  3. `dm_min_mass: 1.0`: mianownik normalizacji ≥ 1 kłos (zabezpieczenie);
+  4. `dm_w_ot: 1.0` przy współrzędnych znormalizowanych: stosunek norm gradientu OT do gradientu liczby na starcie 0,02–0,13 (3–10 kłosów
+     na wycinek). Odniesienie: oficjalne ustawienie (512 px, piksele, w_ot 0,1) przy 100 / 300 / 1000 osobach daje 1,09 / 0,16 / 0,025.
+     Dla porównania v1 (piksele): 31–404, v2 (znorm., w_ot 0,1): 0,002–0,013. TV (w_tv 0,01) rzędu 0,001–0,002, jak w oficjalnym (0,003–0,008).
+  - do dziennika treningu dochodzą średnie składowe straty na epokę (`count`, `ot`, `tv`, `mass`, `wd_px2`).
+- **Kryteria krótkiej próby** `configs/colab_smoke_dmcount_v3.yaml` (32 obrazy, 10 epok, jak próby v1/v2; odniesienie: MSE w tej samej
+  próbie przewidywał 23,9 ± 8,0): próba udana, jeśli (a) brak NaN, (b) średnia masa na wycinek w każdej epoce > 0,5 · średniej liczby kłosów
+  na wycinek (ok. 1,4), (c) predykcje walidacyjne po 10 epokach: odchylenie standardowe > 2 kłosy i średnia w przedziale 0,5–1,5 × średniej
+  prawdziwej liczby. Niespełnione → v3 przerwany, B4 zostaje nieudany (bez kolejnych poprawek).
+- **Reguła pełnego treningu** (jak B1–B4): `configs/colab_csrnet_geom_scale_cosine_ep120_dmcount_v3.yaml`, 1 ziarno; lepszy od CSRNet 120 epok,
+  jeśli na walidacji najlepsze MAE i średnia 5 ostatnich ocen są niższe o ponad 0,1 (2,942 i 3,160). Test raz, po treningu, niezależnie
+  od wyniku; rozmycie walidacji jak B1–B3. Model główny się nie zmienia.

@@ -38,14 +38,13 @@ OUTPUTS = resolve("outputs")  # można zmienić opcją --outputs (np. katalog wy
 def save_csrnet(run: str, split: str, data_zip: Path, out: Path) -> None:
     import torch
 
-    from src.model import CSRNet
+    from src.model import csrnet_from_checkpoint
     from src.utils import load_checkpoint
 
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     ckpt = load_checkpoint(OUTPUTS / run / "best.pt", map_location=device)
     cfg = ckpt["config"]
-    model = CSRNet(pretrained=False).to(device).eval()
-    model.load_state_dict(ckpt["model"])
+    model = csrnet_from_checkpoint(ckpt, device).eval()
     ds = GWHDDensityDataset(data_zip, split, sigma=cfg["sigma"], crop_size=None, downsample=cfg["downsample"],
                             kernel=cfg.get("kernel", "fixed"), box_sigma_factor=cfg.get("box_sigma_factor", 0.25))
     scale = float(cfg["density_scale"])

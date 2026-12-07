@@ -27,7 +27,7 @@ import torch.nn.functional as F
 import yaml
 from torch.utils.data import DataLoader
 
-from src.dataset import GWHDDensityDataset, load_split
+from src.dataset import IMAGE_SIZE, GWHDDensityDataset, load_split
 from src.model import CSRNet
 from src.utils import (
     count_metrics,
@@ -70,13 +70,17 @@ def train_one_epoch(model, loader, optimizer, device, scale: float, count_weight
     """
     model.train()
     total, n = 0.0, 0
+    parts_sum, n_batches = {}, 0
     for batch in loader:
         images = batch["image"].to(device)
         targets = batch["density"].to(device) * scale
         preds = model(images)
         assert preds.shape == targets.shape, f"wyjście {preds.shape} != cel {targets.shape}"
         if dm_loss is not None:
-            loss, _ = dm_loss(preds / scale, batch["points"])
+            loss, parts = dm_loss(preds / scale, batch["points"])
+            for k, v in parts.items():
+                parts_sum[k] = parts_sum.get(k, 0.0) + v
+            n_batches += 1
         else:
             loss = F.mse_loss(preds, targets)
         if count_weight:
@@ -86,6 +90,8 @@ def train_one_epoch(model, loader, optimizer, device, scale: float, count_weight
         optimizer.step()
         total += loss.item() * images.size(0)
         n += images.size(0)
+    if n_batches:   # DM-Count: składowe straty w logu (kontrola zapadania: masa mapy na wycinek ≈ 0 = zapaść)
+        print("  DM-Count, średnio na partię: " + ", ".join(f"{k} {v / n_batches:.4g}" for k, v in parts_sum.items()), flush=True)
     return total / n
 
 
@@ -172,13 +178,26 @@ def main() -> None:
         from src.dm_count import DMCountLoss, collate_with_points
         dm_loss = DMCountLoss(cfg["crop_size"], cfg["downsample"], w_ot=float(cfg.get("dm_w_ot", 0.1)),
                               w_tv=float(cfg.get("dm_w_tv", 0.01)), reg=float(cfg.get("dm_reg", 10.0)),
-                              n_iter=int(cfg.get("dm_iter", 100)), norm_coords=bool(cfg.get("dm_norm_coords", False)))
+                              n_iter=int(cfg.get("dm_iter", 100)), norm_coords=bool(cfg.get("dm_norm_coords", False)),
+                              min_mass=float(cfg.get("dm_min_mass", 0.0)))
         collate = collate_with_points
     loader = DataLoader(train_ds, batch_size=cfg["batch_size"], shuffle=True, num_workers=cfg["num_workers"],
                         worker_init_fn=seed_worker, generator=loader_gen, collate_fn=collate)
 
     # --- model ---
-    model = CSRNet(pretrained=True).to(device)
+    # output_activation: brak (model główny) | softplus (DM-Count v3, src/model.py); brak klucza = dotychczasowe zachowanie
+    model = CSRNet(pretrained=True, output_activation=cfg.get("output_activation")).to(device)
+    if cfg.get("output_bias_from_data"):
+        # bias wyjścia tak, by na starcie softplus(bias) · liczba komórek / scale ≈ średnia liczba kłosów na obraz
+        # (DM-Count v3: bez tego mapa startuje z masą ≈ 0 i gradienty OT/TV ~ 1/masa zbijają ją do zera)
+        if model.output_activation != "softplus":
+            raise ValueError("output_bias_from_data wymaga output_activation: softplus")
+        train_df = load_split(data_zip, "train")
+        mean_count = float(train_df["count"].iloc[train_idx].mean())
+        cell = mean_count / (IMAGE_SIZE // cfg["downsample"]) ** 2 * scale   # docelowe wyjście na komórkę
+        with torch.no_grad():
+            model.output.bias.fill_(math.log(math.expm1(cell)))
+        print(f"bias wyjścia: {model.output.bias.item():.3f} (średnio {mean_count:.1f} kłosów na obraz, {cell:.4f} na komórkę)")
     optimizer = torch.optim.Adam(model.parameters(), lr=cfg["lr"], weight_decay=cfg["weight_decay"])
     # constant: lr bez zmian; cosine: lr maleje po cosinusie od cfg["lr"] (epoka 1) prawie do 0 (ostatnia)
     # (Loshchilov i Hutter, SGDR, 2017 - wariant bez restartów); krok harmonogramu po każdej epoce

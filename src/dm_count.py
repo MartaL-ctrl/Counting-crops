@@ -14,6 +14,18 @@ gradient straty OT względem mapy liczony z potencjału dualnego β (stałe w β
 logarytmów (stabilny numerycznie przy kosztach rzędu 10⁵ px²). Mapa w tej stracie jest w jednostkach kłosów
 (wyjście CSRNet / density_scale), więc sieć, skala wyjścia i ocena (suma mapy / skala) są takie jak w modelu głównym;
 zmienia się tylko funkcja straty.
+
+Wersja v3 (8.12, po dwóch zapadnięciach v1 i v2). Przyczyna zapadania (diagnoza: ``check_dm_count.py``): wyjście CSRNet
+w inicjalizacji jest bliskie zera (wagi N(0; 0,01)), połowa komórek ujemna, więc masa mapy ``cnt`` ≈ 0,05 kłosa na wycinek.
+Gradienty OT i TV mają czynnik 1 / cnt (normalizacja mapy), czyli są ogromne, spychają komórki poniżej zera, a tam
+``clamp(min=0)`` zeruje im gradient; masa maleje, 1 / cnt rośnie, Adam zapamiętuje ogromne gradienty (drugi moment),
+a sygnał straty liczby ginie. Stan „mapa ≈ 0” jest stabilny. Oficjalny DM-Count tego nie ma, bo wyjście przechodzi przez
+ReLU, a liczba punktów na wycinek (tłumy) jest o 2 rzędy większa. Poprawki v3 (konfiguracja ``..._dmcount_v3.yaml``):
+1. wyjście sieci przez softplus (``output_activation: softplus``): mapa zawsze dodatnia, gradient wszędzie (bez martwej
+   strefy), ta sama mapa w stracie liczby, OT, TV i w ocenie;
+2. bias wyjścia ustawiony tak, by na starcie suma mapy ≈ średnia liczba kłosów (``train.py``), więc 1 / cnt jest umiarkowane;
+3. ``min_mass``: mianownik normalizacji ≥ 1 kłos (zabezpieczenie, działa tylko gdy przewidziana masa wycinka < 1);
+4. koszt OT we współrzędnych znormalizowanych (jak v2), żeby gradient OT był tego samego rzędu co gradient liczby.
 """
 
 from __future__ import annotations
@@ -35,7 +47,7 @@ def sinkhorn_log(a: torch.Tensor, b: torch.Tensor, cost: torch.Tensor, reg: floa
 
 class DMCountLoss:
     def __init__(self, crop_size: int, stride: int, w_ot: float = 0.1, w_tv: float = 0.01, reg: float = 10.0,
-                 n_iter: int = 100, norm_coords: bool = False) -> None:
+                 n_iter: int = 100, norm_coords: bool = False, min_mass: float = 0.0) -> None:
         """norm_coords=True: koszt we współrzędnych znormalizowanych do [-1, 1] (opcja norm-cood oficjalnego kodu), a ε
         przeskalowane tak samo (ε · (2 / crop_size)²), więc plan transportu jest identyczny jak w pikselach; zmienia się
         tylko skala potencjału β i gradientu OT (≈ (2 / crop_size)² razy mniejsza). W pikselach (norm_coords=False)
@@ -46,6 +58,7 @@ class DMCountLoss:
         self.w_ot, self.w_tv, self.n_iter = w_ot, w_tv, n_iter
         self.reg = reg * self.coord_scale ** 2
         self.out = crop_size // stride
+        self.min_mass = min_mass  # 0 = jak w v1/v2 (i w oficjalnym kodzie)
 
     def point_map(self, points: list[torch.Tensor], device) -> torch.Tensor:
         """Liczba punktów w każdej komórce mapy (B, 1, out, out)."""
@@ -64,13 +77,15 @@ class DMCountLoss:
         loss_count = (mu.sum(dim=(1, 2, 3)) - counts).abs().mean()
 
         mu_pos = mu.clamp(min=0)
-        normed = mu_pos / (mu_pos.sum(dim=(1, 2, 3), keepdim=True) + 1e-6)
+        mass = mu_pos.sum(dim=(1, 2, 3), keepdim=True)
+        normed = mu_pos / (mass.clamp(min=self.min_mass) + 1e-6)
         gd = self.point_map(points, device)
         gd_normed = gd / (counts.view(-1, 1, 1, 1) + 1e-6)
         loss_tv = ((normed - gd_normed).abs().sum(dim=(1, 2, 3)) * counts).mean()
 
         cood = torch.arange(0, self.c, self.stride, device=device, dtype=torch.float32) + self.stride / 2
         loss_ot = mu.new_zeros(())
+        wd = 0.0   # odległość Wassersteina (tylko do dziennika; wartość loss_ot jest z konstrukcji ≈ 0, liczy się jej gradient)
         for i, p in enumerate(points):
             if len(p) == 0:
                 continue
@@ -79,16 +94,20 @@ class DMCountLoss:
             y_dis = ((p[:, 1:2] - cood[None, :]) * self.coord_scale) ** 2   # (n, out)
             cost = (y_dis[:, :, None] + x_dis[:, None, :]).reshape(len(p), -1)   # (n, out*out), indeks = wiersz*out + kolumna
             with torch.no_grad():
-                source = normed[i, 0].reshape(-1)
+                dens_i = mu_pos[i, 0].reshape(-1)
+                source = dens_i / (dens_i.sum() + 1e-12)   # rozkład (suma 1) także przy min_mass
                 target = torch.full((len(p),), 1.0 / len(p), device=device)
-                _, beta = sinkhorn_log(target, source, cost, self.reg, self.n_iter)
+                plan, beta = sinkhorn_log(target, source, cost, self.reg, self.n_iter)
+                wd += float((plan * cost).sum()) / self.coord_scale ** 2   # w px²
                 dens = mu_pos[i, 0].reshape(-1)
-                cnt = dens.sum()
+                cnt = dens.sum().clamp(min=self.min_mass)
                 grad = cnt / (cnt ** 2 + 1e-8) * beta - (dens * beta).sum() / (cnt ** 2 + 1e-8)
             loss_ot = loss_ot + (mu_pos[i, 0].reshape(-1) * grad).sum()
         loss_ot = loss_ot / len(points)
         total = loss_count + self.w_ot * loss_ot + self.w_tv * loss_tv
-        return total, {"count": loss_count.item(), "ot": loss_ot.item(), "tv": loss_tv.item()}
+        return total, {"count": loss_count.item(), "ot": loss_ot.item(), "tv": loss_tv.item(),
+                       "mass": mass.mean().item(),
+                       "wd_px2": wd / len(points)}
 
 
 def collate_with_points(batch: list[dict]) -> dict:
