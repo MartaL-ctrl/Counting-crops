@@ -533,13 +533,13 @@ tracą tyle samo (×1,27), więc samo rozmycie tej siły nie tłumaczy całej r�
 
 Każdy różni się od głównego CSRNet (120 epok) jedną zmianą; reguła zapisana przed startem (dziennik 6.12): wariant lepszy, jeśli na
 walidacji najlepsze MAE i średnia 5 ostatnich ocen są niższe od odniesienia (2,942 ± 0,012 i 3,161 ± 0,043) o ponad 0,1. Test raz,
-po treningach, jako obserwacja post hoc; **modele główne się nie zmieniają**. Tabele: `komplet_wyniki.csv`, `komplet_bootstrap.csv`.
+po treningach, jako obserwacja post hoc; **modele główne się nie zmieniają**. Tabele: `komplet_wyniki.csv`, `komplet_bootstrap.csv` (przedziały bootstrap w 25b i 25c przepisane z tego pliku 8.12).
 
 | eksperyment | ziarna | val: najlepsze / 5 ostatnich | reguła | MAE test | test − CSRNet 120 ep. [CI po domenach] | KSU / Terraref / UQ (test) |
 |---|---|---|---|---|---|---|
 | CSRNet 120 epok (odniesienie) | 3 | 2,94 / 3,16 | – | 17,73 ± 0,77 | – | 37,0 / 20,7 / 9,6 |
 | **B1** s = 1000 | 1 | 3,14 / 3,48 | gorzej | 19,72 | +1,99 [+0,94; +3,08] | 40,6 / 24,3 / 10,9 |
-| **B2** wycinek 512 | 3 | **2,66 / 2,89** | **spełniona** | **15,36 ± 0,41** | −2,37 [−3,62; −1,13] | 32,8 / 15,6 / 8,6 |
+| **B2** wycinek 512 | 3 | **2,66 / 2,89** | **spełniona** | **15,36 ± 0,41** | −2,37 [−3,65; −1,17] | 32,8 / 15,6 / 8,6 |
 | **B3** augm. odpornościowa | 3 | 3,34 / 3,58 | gorzej | **13,01 ± 0,18** | **−4,72 [−7,89; −1,50]** | 25,6 / **9,7** / 10,2 |
 | **B4** DM-Count (v1) | 1 | 30,05 / 30,33 | – | 48,80 | trening się zapadł (mapa ≈ 0) | – |
 | YOLO26m default | 3 | 2,67 | – | 9,77 ± 1,33 | – | 14,0 / 10,1 / 10,5 |
@@ -550,12 +550,12 @@ po treningach, jako obserwacja post hoc; **modele główne się nie zmieniają**
   Zgodnie z regułą przy ciekawym wyniku: dodatkowe ziarna (43, 44) z osobną regułą.
   **Ziarna 43/44 (6.12): reguła spełniona na 3 ziarnach.** Najlepsze MAE walidacji 2,657 ± 0,045 (ziarna 2,644 / 2,707 / 2,620)
   wobec 2,942 ± 0,012 (−0,29); średnia 5 ostatnich ewaluacji 2,887 ± 0,100 (2,844 / 3,002 / 2,816) wobec 3,160 ± 0,043 (−0,27).
-  Oba kryteria niższe o więcej niż 0,1 dla każdego ziarna z osobna. Test ziaren 43/44: w toku (`test_crop512`).
+  Oba kryteria niższe o więcej niż 0,1 dla każdego ziarna z osobna. Test 3 ziaren: 15,36 ± 0,41 (sekcja 25c).
 - **B3 (augmentacja odpornościowa):** zgodnie z przewidywaniem na (ostrej) walidacji gorzej, ale **na teście najlepszy CSRNet ze
   wszystkich** (13,0 ± 0,2; rozrzut ziaren mały): fałszywe zliczenia w Terraref znikają (15 → 0,3 zdjęcia; MAE Terraref 20,7 → 9,7,
   tyle co YOLO), zapaść w KSU maleje (98 → 16 zdjęć; MAE KSU 37,0 → 25,6), nachylenie predykcja vs prawda 0,62 → 0,80 (jak YOLO).
-  To bezpośrednio potwierdza przyczyny błędów z sekcji 10a (prześwietlona gleba, miękkie zdjęcia). YOLO nadal lepsze (+3,2 kłosa,
-  CI [+0,8; +6,2]), z wyjątkiem zdjęć ≤ 34 (różnica −0,3, nieistotna). Walidacja tego nie pokazała, bo nie ma takich zdjęć: kolejny
+  To bezpośrednio potwierdza przyczyny błędów z sekcji 10a (prześwietlona gleba, miękkie zdjęcia). YOLO nadal lepsze (+3,24 kłosa,
+  CI po domenach [+0,75; +6,18]), z wyjątkiem zdjęć ≤ 34 (różnica −0,3, nieistotna). Walidacja tego nie pokazała, bo nie ma takich zdjęć: kolejny
   przykład, że wybór na walidacji przy przesunięciu domen jest zawodny.
 - **B4 (DM-Count):** pierwsza wersja nie zadziałała: od 1. epoki mapa ≈ 0 (MAE wal. 30, bias −30). Przyczyna (sprawdzona na gradientach):
   przy koszcie OT w pikselach gradient OT jest ok. 700 × większy od gradientu straty liczby i zbija mapę do zera. Poprawka: współrzędne
@@ -660,10 +660,17 @@ Reguły zapisane przed startem (dziennik 6.12). Test raz na model. Tabele: `uzup
 `uzup_eksperymenty_B_test.csv`; rysunki `uzup_eksperymenty_B_test.png`, `uzup_znane_nowe_pola.png`.
 
 **B2 wycinek 512, 3 ziarna.** Walidacja: reguła spełniona (2,657 ± 0,045 / 2,887 ± 0,100 wobec 2,942 / 3,160). Test 14,88 / 15,64 / 15,56 →
-**15,36 ± 0,41** (CSRNet 120 epok 17,73 ± 0,77): −2,37, CI po zdjęciach [−2,65; −2,12], po domenach [−3,62; −1,13]. Pierwsze ziarno było
+**15,36 ± 0,41** (CSRNet 120 epok 17,73 ± 0,77): −2,37, CI po zdjęciach [−2,64; −2,11], po domenach [−3,65; −1,17]. Pierwsze ziarno było
 najlepsze, średni zysk mniejszy niż z 1 ziarna (−2,4 zamiast −2,9). Poprawa w każdej rodzinie domen (KSU 37,0 → 32,8, Terraref 20,7 → 15,6,
-UQ 9,6 → 8,6) i w każdej grupie liczności; zapaść 98 → 62 zdjęcia, fałszywe 15 → 11. Nadal gorszy od B3 (+2,35, CI po domenach [+0,13; +4,74])
-i od YOLO (+5,59 [+1,47; +10,23]). Rozmycie: wszystkie 3 ziarna tracą jak główny CSRNet (σ = 4: 19,3–20,4, bias ≈ −MAE).
+UQ 9,6 → 8,6) i w każdej grupie liczności; zapaść 98 → 62 zdjęcia, fałszywe 15 → 11. Nadal gorszy od B3 (+2,35, CI po domenach [+0,16; +4,68])
+i od YOLO (+5,59 [+1,55; +10,21]). Rozmycie: wszystkie 3 ziarna tracą jak główny CSRNet (σ = 4: 19,3–20,4, bias ≈ −MAE).
+
+**B2 na polach testowych** (notebook 18, `uzup_b2_domeny.csv`, rysunek `uzup_b2_domeny.png`; różnica B2 − CSRNet sparowana, CI po zdjęciach
+domeny): B2 istotnie lepszy w **14 z 18 domen**, istotnie gorszy w 1 (CIMMYT_3, +0,3), bez różnicy w 3. Największe zyski tam, gdzie CSRNet
+robił katastrofalne błędy: Terraref_1 −7,1 (fałszywe zliczenia 11 → 6,7 zdjęcia), KSU_1 −5,1 (zapaść 41 → 23), KSU_2 −4,4, KSU_3 −4,0,
+Terraref_2 −2,6, UQ_7 −2,5. Mimo to KSU zostaje 2–3 razy gorsze niż YOLO (np. KSU_1 41,5 vs 15,4), a B3 poprawia KSU i Terraref
+znacznie mocniej. Większy wycinek łagodzi oba typy błędów, ale ich nie usuwa; usuwa je dopiero augmentacja celowana w jakość zdjęć (B3).
+Na polach „regularnych” (CIMMYT_2–3, ARC_1, NAU_2–3, UQ_9–11) metody gęstości (CSRNet, B2) są równe YOLO albo lepsze.
 
 **B6 generacje YOLO, 3 ziarna** (MAE test, średnia ± sd; walidacja w nawiasie):
 
@@ -679,8 +686,8 @@ jest nominalnie najlepszy, ale generacje są nierozróżnialne przy 3 ziarnach; 
 Różnica CSRNet − YOLO (≈ 8 kłosów) jest kilkukrotnie większa niż różnice między generacjami.
 
 **B8 Faster R-CNN** (ResNet-50 FPN v2, 1 ziarno, próg 0,33 z walidacji): walidacja 2,92 (jak YOLO 2,66 i CSRNet 2,94), **test 11,36**,
-bias −11,05 (prawie wyłącznie zaniżanie; nachylenie 0,75). Względem YOLO26m (3 ziarna) +1,59, CI po zdjęciach [+1,20; +1,96],
-po domenach [−0,47; +4,20]; względem CSRNet −6,37 [po domenach −12,49; −0,11]. Rodziny: KSU 14,7, Terraref 7,5 (najlepszy ze wszystkich),
+bias −11,05 (prawie wyłącznie zaniżanie; nachylenie 0,75). Względem YOLO26m (3 ziarna) +1,59, CI po zdjęciach [+1,20; +1,99],
+po domenach [−0,44; +4,09]; względem CSRNet −6,37 [po domenach −12,30; −0,18]. Rodziny: KSU 14,7, Terraref 7,5 (najlepszy ze wszystkich),
 **UQ 20,0** (najgorszy), pozostałe 6,0; zapaść 1 zdjęcie, fałszywe 0. > 54 kłosów: 17,7 (YOLO 12,6, CSRNet 23,9). Wniosek: drugi,
 niezależny detektor też jest wyraźnie lepszy od CSRNet na nowych polach i nie ma katastrofalnych błędów CSRNet, więc przewaga
 podejścia detekcyjnego nie jest właściwością jednej architektury YOLO. Słabość Faster R-CNN to zaniżanie w gęstych łanach (UQ).

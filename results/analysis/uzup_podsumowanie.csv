@@ -7,3 +7,4 @@ A5,"81 zdjęć: CSRNet 21.1 / 15.7 / 18.7, YOLO 20.7 / 21.1 / 12.3; różnica +0
 A7,"YOLO known80 na znanych polach: rMAE 9.6% (próg z walidacji) → 7.2% (próg ze znanych pól, bias +0.18); CSRNet 7.3%"
 A1,"przy σ = 4: MAE CSRNet 21.08 (×7.2), YOLO 13.51 (×5.1); bias CSRNet -21.05, YOLO -4.17"
 A6,"MAE wal./test/≥100: z NMS [2.66, 9.77, 18.03], bez NMS [2.76, 10.84, 20.93]"
+B2 domeny,"B2 − CSRNet istotnie lepszy w 13, gorszy w 1 z 18 domen testowych"

@@ -1188,3 +1188,16 @@ Wszystkie post hoc (po obejrzeniu wyników testu); modele główne bez zmian; te
 - **Zgodnie z regułą zapisaną przed próbą: v3 przerwany, B4 = nieudana adaptacja DM-Count do CSRNet (trzy próby), bez dalszych poprawek.**
   Opis do pracy: strata DM-Count jest projektowana dla scen z setkami obiektów na wycinek; przy 1–3 kłosach na wycinek 256 px normalizacja
   mapy (czynnik 1 / masa) daje albo zapadnięcie (v1, v2), albo, po zabezpieczeniu, brak sygnału uczącego w krótkiej próbie (v3).
+
+### 2026-12-08: przedziały bootstrap w podsumowaniu; B2 per pole; skrypt symulacji z drona
+
+- `podsumowanie.md` 25b i 25c: przedziały bootstrap przepisane z `komplet_bootstrap.csv` (różnice w 2. miejscu po przecinku wynikały
+  z osobnego losowania w skrypcie analizy; teraz jedno źródło, to samo co w tekście pracy). Nieaktualne zdanie „test ziaren 43/44 w toku” poprawione.
+- **B2 per pole** (notebook 18, nowa komórka; generator `add18c.py`; `uzup_b2_domeny.csv`, `figures/uzup_b2_domeny.{pdf,png}`):
+  B2 istotnie lepszy od CSRNet 120 epok w 14 z 18 domen testowych, gorszy w 1 (CIMMYT_3 +0,3), bez różnicy w 3. Największe zyski:
+  Terraref_1 −7,1, KSU_1 −5,1, KSU_2 −4,4, KSU_3 −4,0; zapaść w KSU_1 41 → 23 zdjęcia. KSU nadal 2–3 razy gorsze od YOLO.
+- **Symulacja zdjęć z drona** (nowe: `drone_test.py`, `slurm/drone.sh`; analiza uzupełniająca, post hoc, bez treningu): zdjęcia testowe
+  pomniejszone ×1, ×2, ×3, ×4 (1024 / 512 / 344 / 256 px, Lanczos), modele bez zmian, YOLO z progiem z walidacji przy 1024 px.
+  Modele: CSRNet 120 epok, B2, B3, YOLO26m default (po 3 ziarna). Kontrola lokalna (3 zdjęcia, CPU): przy ×1 predykcje identyczne
+  z `predictions_test.csv` (różnica 0,0000) dla CSRNet i YOLO. Pytanie: czy przy małych kłosach mapa gęstości odrabia straty względem detektora.
+  Wynik nie wpływa na żaden wybór modelu; w pracy jako materiał do „dalszych prac”.
