@@ -562,6 +562,10 @@ po treningach, jako obserwacja post hoc; **modele główne się nie zmieniają**
   znormalizowane (opcja norm-cood oficjalnego kodu; ten sam plan transportu, gradient OT 0,67 vs 16) — trening v2 do uruchomienia.
   Wynik v1 to błąd adaptacji, nie ocena metody DM-Count. **Wersja v2 też się zapadła** (krótka próba: predykcje −0,05 ± 0,003 wobec
   23,9 ± 8,0 dla zwykłego CSRNet) i została przerwana; B4 = nieudana adaptacja DM-Count do CSRNet (dwie próby), dalsze próby odłożone.
+  **Wersja v3 (8.12)** po diagnozie (`check_dm_count.py`: na starcie masa mapy 0,002 kłosa na wycinek, gradienty OT/TV ~ 1 / masa zbijały
+  mapę do zera; gradient OT sam w sobie poprawny): softplus na wyjściu, bias z danych, min_mass 1, w_ot 1,0. Krótka próba: zapadania
+  już nie ma (masa 2,81), ale predykcje stałe (44,93 ± 0,00), kryterium niespełnione → **B4 zamknięty: nieudana adaptacja (trzy próby)**.
+  Przyczyna ogólna: DM-Count jest projektowany dla setek obiektów na wycinek, tu 1–3 kłosy na wycinek 256 px.
 
 **Modele B na rozmytej walidacji** (`slurm/blur.sh`, A100; rysunek `uzup_rozmycie_walidacji.png`, tabela `uzup_rozmycie.csv`):
 

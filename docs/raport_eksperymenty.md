@@ -1575,3 +1575,4 @@ odległość domeny od najbliższej domeny uczącej. Przewaga YOLO = rMAE CSRNet
 - **B8 Faster R-CNN:** walidacja 2,92, test 11,36 (bias −11,1); vs YOLO26m +1,59 (CI po domenach [−0,47; +4,20]), vs CSRNet −6,37; bez zapaści i fałszywych zliczeń, słaby na UQ (20,0).
 - **B7 known80 (3 ziarna), rMAE znane / nowe:** CSRNet 8,3 / 36,2; YOLO 7,2 (próg ze znanych pól) / 22,9 → na znanych równe (w 2 sd), na nowych CSRNet +13,3 pp.
 - **B10 known80g bez przecieku (3 ziarna):** CSRNet 7,7 / 35,9; YOLO 7,2 / 23,4. Przeciek nie zaniżał błędu (zmiana ≤ 0,6 pp). Rysunek `uzup_znane_nowe_pola.png`.
+- **B4 DM-Count v3** (softplus, bias z danych, min_mass, w_ot 1,0; diagnoza `check_dm_count.py`): krótka próba bez zapadnięcia (masa 2,81 na wycinek), ale predykcje stałe (44,93 ± 0,00) → kryterium niespełnione, B4 zamknięty jako nieudana adaptacja (3 próby).

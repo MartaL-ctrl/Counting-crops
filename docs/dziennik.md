@@ -1175,3 +1175,16 @@ Wszystkie post hoc (po obejrzeniu wyników testu); modele główne bez zmian; te
 - **Reguła pełnego treningu** (jak B1–B4): `configs/colab_csrnet_geom_scale_cosine_ep120_dmcount_v3.yaml`, 1 ziarno; lepszy od CSRNet 120 epok,
   jeśli na walidacji najlepsze MAE i średnia 5 ostatnich ocen są niższe o ponad 0,1 (2,942 i 3,160). Test raz, po treningu, niezależnie
   od wyniku; rozmycie walidacji jak B1–B3. Model główny się nie zmienia.
+
+### 2026-12-08: B4 v3, krótka próba niespełniona, B4 zamknięty
+
+- `colab_smoke_dmcount_v3` (Athena, zadanie 3619213; 32 obrazy, 10 epok): bias wyjścia −1,153 (44,9 kłosa na obraz).
+  (a) brak NaN: spełnione; (b) masa na wycinek 2,807–2,809 w każdej epoce (> 1,4): spełnione, **zapadania już nie ma**;
+  (c) predykcje walidacyjne (1476 zdjęć): średnia 44,93, **sd 0,00** (min = max = 44,9; prawdziwe 30,05 ± 18,04): **niespełnione**.
+  MAE walidacji identyczne po 5 i 10 epokach (21,88 na 16 obrazach; na pełnej walidacji 19,27).
+- Interpretacja: poprawki v3 usunęły pułapkę startową, ale model nie wyszedł z punktu startowego (mapa = stała z biasu). Sygnał
+  przestrzenny (OT, TV) jest na starcie ok. 50 razy słabszy od straty liczby, która przy 1–3 kłosach na wycinek zmienia znak między
+  partiami; w 80 krokach (lr 1e-5) sieć się nie ruszyła. Czy pełny trening (ok. 110 tys. kroków) by się nauczył, z tej próby nie wynika.
+- **Zgodnie z regułą zapisaną przed próbą: v3 przerwany, B4 = nieudana adaptacja DM-Count do CSRNet (trzy próby), bez dalszych poprawek.**
+  Opis do pracy: strata DM-Count jest projektowana dla scen z setkami obiektów na wycinek; przy 1–3 kłosach na wycinek 256 px normalizacja
+  mapy (czynnik 1 / masa) daje albo zapadnięcie (v1, v2), albo, po zabezpieczeniu, brak sygnału uczącego w krótkiej próbie (v3).
