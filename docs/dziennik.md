@@ -1201,3 +1201,13 @@ Wszystkie post hoc (po obejrzeniu wyników testu); modele główne bez zmian; te
   Modele: CSRNet 120 epok, B2, B3, YOLO26m default (po 3 ziarna). Kontrola lokalna (3 zdjęcia, CPU): przy ×1 predykcje identyczne
   z `predictions_test.csv` (różnica 0,0000) dla CSRNet i YOLO. Pytanie: czy przy małych kłosach mapa gęstości odrabia straty względem detektora.
   Wynik nie wpływa na żaden wybór modelu; w pracy jako materiał do „dalszych prac”.
+
+### 2026-12-09: symulacja zdjęć z drona, wyniki (analiza uzupełniająca, post hoc)
+
+- Athena (zadanie po wgraniu wag modeli głównych z laptopa: CSRNet 120 epok i YOLO26m były trenowane na Colabie, na Athenie ich nie było;
+  pierwsze zadanie 3620094 zatrzymało się na braku `best.pt`). 48 plików `results/analysis/dron/` (12 modeli × 4 pomniejszenia).
+- Kontrola ×1: CSRNet < 0,1 kłosa różnicy względem oceny testowej, YOLO26m (ziarno 42) 21 zdjęć różni się o 1 detekcję (pewność przy progu,
+  inne GPU), MAE identyczne (9,71); w notebooku tolerancja „≤ 1 kłos i MAE ± 0,05”.
+- Notebook 18 (generator `add18d.py`), tabele `uzup_dron*.csv`, rysunek `uzup_dron.{pdf,png}`. Wyniki: `podsumowanie.md` 25d.
+  MAE ×1 → ×4: CSRNet 17,7 → 38,2 (×2,2), B2 15,4 → 37,8, B3 13,0 → 39,8, YOLO 9,8 → 36,0 (×3,7). CSRNet − YOLO: +8,0 / +3,5 / +0,9 (n.s.) / +2,2.
+  Wniosek: przy małych kłosach zawodzą wszystkie (ekstrapolacja poza zakres skali treningu), mapa gęstości traci wolniej, ale nie wygrywa.

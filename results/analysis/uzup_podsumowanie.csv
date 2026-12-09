@@ -8,3 +8,4 @@ A7,"YOLO known80 na znanych polach: rMAE 9.6% (próg z walidacji) → 7.2% (pró
 A1,"przy σ = 4: MAE CSRNet 21.08 (×7.2), YOLO 13.51 (×5.1); bias CSRNet -21.05, YOLO -4.17"
 A6,"MAE wal./test/≥100: z NMS [2.66, 9.77, 18.03], bez NMS [2.76, 10.84, 20.93]"
 B2 domeny,"B2 − CSRNet istotnie lepszy w 13, gorszy w 1 z 18 domen testowych"
+Dron,MAE ×1 → ×4: CSRNet 120 epok 17.7 → 38.2; B2 wycinek 512 15.4 → 37.8; B3 augm. odpornościowa 13.0 → 39.8; YOLO26m default 9.8 → 36.0

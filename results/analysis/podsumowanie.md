@@ -720,3 +720,34 @@ na znanych polach metody równe, na nowych CSRNet traci dużo więcej** (+13,3 p
   lokalnej treści. **Korekta wcześniejszego wniosku (25b, B10): test znanych pól nie był „zbyt optymistyczny” w mierzalnym stopniu.**
 - Wniosek końcowy z B7 + B10: **na polach znanych z treningu obie metody mają ok. 7–8% błędu, na nowych polach CSRNet ok. 36%, YOLO ok. 23%**.
   Przewaga detektora wynika z przenoszenia na nowe pola, nie z dokładności liczenia w znanych warunkach.
+
+---
+
+## 25d. Symulacja zdjęć z drona: pomniejszone zdjęcia testowe (9.12; analiza uzupełniająca, post hoc, bez treningu)
+
+`drone_test.py` + `slurm/drone.sh` (Athena A100), notebook 18 (ostatnia sekcja). Zdjęcia testowe pomniejszone ×1–×4 (Lanczos;
+1024 / 512 / 344 / 256 px), modele bez zmian (3 ziarna każdy), YOLO z progiem z walidacji przy 1024 px. Mediana rozmiaru kłosa
+(√(szer. · wys.) ramki) na teście: 48 px przy 1024 px → 24 / 16 / 12 px. Kontrola ×1: CSRNet zgodny z oceną testową co do < 0,1 kłosa,
+YOLO co do 1 detekcji (21 zdjęć jednego ziarna, pewność przy progu; inne GPU), MAE identyczne. Tabele `uzup_dron.csv`,
+`uzup_dron_bootstrap.csv`, `uzup_dron_rodziny.csv`; rysunek `figures/uzup_dron.png`.
+
+| MAE test (× względem ×1) | ×1 (kłos 48 px) | ×2 (24 px) | ×3 (16 px) | ×4 (12 px) |
+|---|---|---|---|---|
+| CSRNet 120 epok | 17,73 | 18,58 (×1,05) | 29,16 (×1,64) | 38,19 (×2,15) |
+| B2 wycinek 512 | 15,36 | 17,25 (×1,12) | 28,52 (×1,86) | 37,76 (×2,46) |
+| B3 augm. odpornościowa | 13,01 | 19,10 (×1,47) | 31,27 (×2,40) | 39,84 (×3,06) |
+| YOLO26m default | 9,77 | 15,09 (×1,54) | 28,23 (×2,89) | 36,00 (×3,68) |
+| CSRNet − YOLO [CI po domenach] | +7,96 [+3,04; +13,23] | +3,49 [+0,85; +6,23] | +0,93 [−0,90; +2,84] | +2,19 [+0,81; +3,68] |
+
+- **Wszystkie modele zawodzą przy małych kłosach**: przy ×3–×4 rMAE 58–82%, błąd to prawie wyłącznie zaniżanie (bias ≈ −MAE).
+  Modele były trenowane na kłosach ok. 29–67 px (augmentacja skali 0,6–1,4), więc ×2 i dalej to ekstrapolacja poza zakres treningu.
+- **Mapa gęstości traci względnie wolniej** (CSRNet ×2,2 przy ×4, YOLO ×3,7), więc przewaga YOLO maleje z 8,0 do 0,9 kłosa przy ×3
+  (nieistotna po domenach; B2 − YOLO przy ×3: +0,29, też nieistotna). **Ale CSRNet nigdzie nie jest lepszy od YOLO**: przy ×4 YOLO
+  znów wyraźnie lepszy (+2,2, CI bez zera). Hipoteza „mapy gęstości odrabiają straty przy małych obiektach” wsparta tylko częściowo
+  (mniejszy spadek), nie w sensie wygranej.
+- **Ciekawy efekt przy ×2 dla CSRNet:** KSU 36,9 → 27,1 i Terraref 20,7 → 10,8 (zdjęcia ≤ 34 kłosów 14,0 → 8,1), za to UQ 9,6 → 32,3.
+  Pomniejszenie „wyostrza” miękkie zdjęcia KSU/Terraref (mniejsza zapaść i mniej fałszywych zliczeń), a w gęstych łanach UQ drobne kłosy
+  się zlewają. Spójne z hipotezą o jakości zdjęć (sekcje 10a, A1): CSRNet zależy od skali i ostrości tekstury, na której był uczony.
+- B3 traci przy pomniejszeniu najszybciej spośród CSRNet: jego odporność dotyczy jakości zdjęcia, nie skali.
+- Wniosek do „dalszych prac”: do zdjęć z drona żadna z metod nie przenosi się bez dodatkowego treningu; potrzebna augmentacja skali
+  do ok. 0,25 albo dane z drona. Mniejszy względny spadek map gęstości uzasadnia sprawdzenie ich w tym scenariuszu po takim treningu.
