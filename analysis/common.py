@@ -27,10 +27,37 @@ COLORS = {"csrnet": "#2a78d6", "crop_only": "#8e5bd1", "yolo": "#1baf7a", "yolo_
 
 import matplotlib.pyplot as _plt  # noqa: E402
 from matplotlib.figure import Figure as _Figure  # noqa: E402
+from matplotlib.ticker import ScalarFormatter as _ScalarFormatter  # noqa: E402
 
 _plt.rcParams.update({"font.size": 10, "axes.labelsize": 10, "axes.titlesize": 10, "legend.fontsize": 9,
                       "xtick.labelsize": 9, "ytick.labelsize": 9})
 _ORIG_SAVEFIG = _Figure.savefig
+
+
+class PLFormatter(_ScalarFormatter):
+    """Etykiety osi z przecinkiem dziesiętnym (polska notacja)."""
+
+    def __call__(self, x, pos=None):
+        return super().__call__(x, pos).replace(".", ",")
+
+    def get_offset(self):
+        return super().get_offset().replace(".", ",")
+
+
+def pl(x, nd: int = 1, sign: bool = False) -> str:
+    """Liczba jako tekst z przecinkiem dziesiętnym i znakiem minus (−); „−0,0” → „0,0”."""
+    s = f"{x:+.{nd}f}" if sign else f"{x:.{nd}f}"
+    if float(s) == 0:
+        s = f"{0:.{nd}f}"
+    return s.replace("-", "−").replace(".", ",")
+
+
+def _przecinki_na_osiach(fig) -> None:
+    """Domyślny formatter osi liniowych (dokładnie ScalarFormatter) → PLFormatter; osi kategorii i logarytmicznych nie ruszam."""
+    for ax in fig.axes:
+        for axis in (ax.xaxis, ax.yaxis):
+            if type(axis.get_major_formatter()) is _ScalarFormatter and axis.get_scale() == "linear":
+                axis.set_major_formatter(PLFormatter())
 
 
 def _savefig_bez_tytulow(self, fname, *args, **kwargs):
@@ -46,6 +73,7 @@ def _savefig_bez_tytulow(self, fname, *args, **kwargs):
             main = [a for a in self.axes if a.get_label() != "<colorbar>" and a.get_visible()]
             if len(main) == 1:
                 main[0].set_title("")
+            _przecinki_na_osiach(self)
     except (TypeError, ValueError):
         pass
     return _ORIG_SAVEFIG(self, fname, *args, **kwargs)

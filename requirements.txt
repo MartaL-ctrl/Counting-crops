@@ -12,3 +12,4 @@ matplotlib
 pyyaml
 jupyter
 ipykernel
+adjustText   # podpisy punktów bez nakładania (rysunki 17)

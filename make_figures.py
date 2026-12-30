@@ -39,7 +39,8 @@ SPLITS = ["train", "validation", "test"]
 SPLIT_PL = {"train": "uczący", "validation": "walidacyjny", "test": "testowy"}
 # stała kolejność kolorów kategorii (podzbiory, potem kolejne treningi)
 SERIES = ["#2a78d6", "#eb6834", "#1baf7a", "#eda100", "#e87ba4", "#008300"]
-SPLIT_COLOR = dict(zip(SPLITS, SERIES))
+# walidacja fioletowa: pomarańczowy jest w pracy zarezerwowany dla "szkodzi / trudne domeny"
+SPLIT_COLOR = {"train": "#2a78d6", "validation": "#8e5bd1", "test": "#1baf7a"}
 INK, MUTED, GRID = "#1f1f1e", "#6b6a64", "#e4e3dd"
 POINT_COLOR = "#ff3b30"  # punkty/ramki na zdjęciach - kontrast z zielenią łanu
 SIGMA, DOWNSAMPLE = 10.0, 8
@@ -77,6 +78,11 @@ def denormalize(image) -> np.ndarray:
     return img.clip(0, 1)
 
 
+def tys(n: int) -> str:
+    """Liczba całkowita z separatorem tysięcy - spacją (polska notacja), np. 163 690."""
+    return f"{n:,}".replace(",", "\u00a0")
+
+
 def pl(x: float, digits: int = 1) -> str:
     """Liczba z przecinkiem dziesiętnym (polska notacja w pracy)."""
     return f"{x:.{digits}f}".replace(".", ",")
@@ -107,11 +113,13 @@ def fig_count_hist(dfs: dict[str, pd.DataFrame], edges: list[float]) -> None:
         for e in edges:
             ax.axvline(e + 0.5, color=INK, linestyle="--", linewidth=1)
         ax.set_ylabel("obrazy")
-        ax.set_title(f"zbiór {SPLIT_PL[split]} ({len(c)} obrazów, mediana {np.median(c):g}, "
+        ax.set_title(f"zbiór {SPLIT_PL[split]} ({tys(len(c))} obrazów, mediana {np.median(c):g}, "
                      f"średnio {pl(c.mean())})", loc="left")
     top = axes[0].get_ylim()[1]
-    for e in edges:
-        axes[0].text(e + 2, top * 0.92, f"próg {e:g}", fontsize=8, color=INK)
+    for i, e in enumerate(edges):  # pierwszy podpis na lewo od linii, kolejne na prawo - bez nakładania
+        left = i == 0 and len(edges) > 1
+        axes[0].text(e + 0.5 + (-3 if left else 3), top * 0.9, f"próg {e:g}", fontsize=8, color=INK,
+                     ha="right" if left else "left", va="center")
     axes[-1].set_xlabel("liczba kłosów na obrazie")
     fig.tight_layout()
     save(fig, "dane_rozklad_liczby_klosow")
@@ -197,9 +205,12 @@ def fig_box_sizes(dfs: dict[str, pd.DataFrame]) -> None:
         size = np.sqrt((b[:, 2] - b[:, 0]) * (b[:, 3] - b[:, 1]))
         ax.hist(size, bins=bins, color=SPLIT_COLOR[split], edgecolor="white", linewidth=0.8)
         ax.axvline(np.median(size), color=INK, linestyle="--", linewidth=1)
-        ax.set_title(f"zbiór {SPLIT_PL[split]}: mediana {np.median(size):.0f} px "
-                     f"({len(size)} ramek; {pl(100 * (size >= 250).mean())}% ≥ 250 px poza wykresem)", loc="left")
+        poza = 100 * (size >= 250).mean()
+        dop = f"; {pl(poza)}% ≥ 250 px poza wykresem" if round(poza, 1) > 0 else ""
+        ax.set_title(f"zbiór {SPLIT_PL[split]}: mediana {np.median(size):.0f} px ({tys(len(size))} ramek{dop})",
+                     loc="left")
         ax.set_ylabel("ramki")
+        ax.yaxis.set_major_formatter(matplotlib.ticker.FuncFormatter(lambda v, _: tys(int(v))))
     axes[-1].set_xlabel("rozmiar kłosa = √(szerokość × wysokość ramki) [px]")
     fig.tight_layout()
     save(fig, "dane_rozmiar_klosow")
@@ -328,25 +339,35 @@ def fig_learning_curves(runs: list[dict], tag: str) -> None:
     save(fig, f"wyniki_krzywe_uczenia{tag}")
 
 
+# nazwy wariantów CSRNet do podpisów (bez prefiksu kodowego) i stałe kolory jak w analysis/common.py
+RUN_COLOR = {"crop_only": "#8e5bd1", "geom_scale_cosine": "#2a78d6", "cosine": "#9a9890"}
+
+
+def run_disp(name: str) -> str:
+    n = name.removeprefix("csrnet_")
+    return n.replace("geom_scale_cosine", "geom_scale + cosine") if n != name else name
+
+
 def fig_scatter(runs: list[dict], split: str, tag: str, colors: list[str] | None = None) -> None:
-    """Przewidziana vs prawdziwa liczba kłosów per obraz (po jednym panelu na trening)."""
+    """Przewidziana vs referencyjna liczba kłosów per obraz (po jednym panelu na trening)."""
     runs = [r for r in runs if r["pred"] is not None]
     if not runs:
         return
+    if colors is None:
+        colors = [RUN_COLOR.get(r["name"].removeprefix("csrnet_"), c) for r, c in zip(runs, SERIES)]
     fig, axes = plt.subplots(1, len(runs), figsize=(min(WIDTH, 3.1 * len(runs)), 3.1), squeeze=False)
     lim = max(max(r["pred"]["true_count"].max(), r["pred"]["pred_count"].max()) for r in runs) * 1.05
-    for k, (ax, r, color) in enumerate(zip(axes[0], runs, colors or SERIES)):
+    for k, (ax, r, color) in enumerate(zip(axes[0], runs, colors)):
         p = r["pred"]
         m = r["metrics"].query("scope == 'all'").iloc[0]
         ax.plot([0, lim], [0, lim], color=MUTED, linestyle="--", linewidth=1)
         ax.scatter(p["true_count"], p["pred_count"], s=9, color=color, alpha=0.6, linewidths=0)
         for e in r["groups"]["edges"]:
             ax.axvline(e + 0.5, color=GRID, linewidth=1, zorder=0)
-        ax.set(xlim=(0, lim), ylim=(0, lim), aspect="equal", xlabel="prawdziwa liczba kłosów",
+        ax.set(xlim=(0, lim), ylim=(0, lim), aspect="equal", xlabel="referencyjna liczba kłosów",
                ylabel="przewidziana liczba kłosów" if k == 0 else None)
         # krótki tytuł - przy kilku panelach dłuższe nachodziły na siebie; podzbiór i n w nadtytule
-        ax.set_title(f"{r['name']}\nMAE {pl(m['mae'], 2)}, RMSE {pl(m['rmse'], 2)}", fontsize=8)
-    fig.suptitle(f"zbiór {SPLIT_PL[split]}, n = {len(runs[0]['pred'])} obrazów", fontsize=9)
+        ax.set_title(f"{run_disp(r['name'])}\nMAE {pl(m['mae'], 2)}, RMSE {pl(m['rmse'], 2)}", fontsize=8)
     fig.tight_layout()
     save(fig, f"wyniki_rozrzut_{split}{tag}")
 
@@ -665,7 +686,7 @@ def fig_compare_domains(split: str = "validation") -> None:
 
 def fig_compare_scatter(split: str = "validation") -> None:
     runs = [load_eval(SEED_RUNS[CSRNET_BEST][0], split)] + [load_eval(r, split) for r in YOLO_RUNS]
-    runs[0]["name"] = f"CSRNet {CSRNET_BEST} (seed 42)"
+    runs[0]["name"] = f"CSRNet {CSRNET_BEST} (ziarno 42)"
     for r in runs[1:]:
         r["name"] = YOLO_RUNS[r["name"]]
     fig_scatter(runs, split, "_porownanie", colors=[METHOD_COLOR[k] for k in ["CSRNet", *YOLO_RUNS]])

@@ -1211,3 +1211,17 @@ Wszystkie post hoc (po obejrzeniu wyników testu); modele główne bez zmian; te
 - Notebook 18 (generator `add18d.py`), tabele `uzup_dron*.csv`, rysunek `uzup_dron.{pdf,png}`. Wyniki: `podsumowanie.md` 25d.
   MAE ×1 → ×4: CSRNet 17,7 → 38,2 (×2,2), B2 15,4 → 37,8, B3 13,0 → 39,8, YOLO 9,8 → 36,0 (×3,7). CSRNet − YOLO: +8,0 / +3,5 / +0,9 (n.s.) / +2,2.
   Wniosek: przy małych kłosach zawodzą wszystkie (ekstrapolacja poza zakres skali treningu), mapa gęstości traci wolniej, ale nie wygrywa.
+
+### 2026-12-31: dopracowanie rysunków do pracy (tylko opisy i układ, bez zmian obliczeń)
+
+- `analysis/common.py`: przecinek dziesiętny na osiach liniowych (`PLFormatter`, nakładany przy zapisie do `figures/`) i funkcja `pl()`
+  (minus „−”, „−0,0” → „0,0”). `requirements.txt`: `adjustText` (podpisy punktów bez nakładania w notebookach 09 i 17).
+- Notebooki 03, 05, 06, 07, 09, 12, 13, 14, 16, 17, 18 i `make_figures.py`: jednolite nazwy na rysunkach („CSRNet, model główny”, „YOLO26m”,
+  „augm. domyślna / wyrównana”, „CSRNet, s = 1000 / wycinek 512 / augm. odpornościowa”), ziarno zamiast seed, „referencyjna” zamiast
+  „prawdziwa”, „średni błąd ze znakiem” zamiast bias, α zamiast λ, bez kodów B1–B4 i bez nadtytułów; mniejsze rozmiary, większe czcionki,
+  legendy pod wykresem tam, gdzie zasłaniały dane. Pomarańczowy tylko dla „szkodzi / trudne domeny” i augm. odpornościowej
+  (w rysunkach danych zbiór walidacyjny jest teraz fioletowy). Nazwy w CSV bez zmian; wartości w `results/` bez zmian.
+- Korelacja rang walidacja–test dla 6 wariantów detektorów (notebook 16): średnie z 3 ziaren +0,77, samo ziarno 42 +0,71.
+  Liczba +0,89 z raportu (13.11, A2) pochodzi ze starszego przebiegu A2 (commit 2164163), w którym YOLO26m miał średnie z 3 ziaren,
+  a YOLOv8m i YOLO11m tylko ziarno 42 (zestawienie mieszane). Aktualna, spójna wartość to +0,77; tekst pracy (5.15, tabela
+  „Inne kryteria walidacyjne”) i raport 13.11 do poprawy.
