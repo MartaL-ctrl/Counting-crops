@@ -1225,3 +1225,15 @@ Wszystkie post hoc (po obejrzeniu wyników testu); modele główne bez zmian; te
   Liczba +0,89 z raportu (13.11, A2) pochodzi ze starszego przebiegu A2 (commit 2164163), w którym YOLO26m miał średnie z 3 ziaren,
   a YOLOv8m i YOLO11m tylko ziarno 42 (zestawienie mieszane). Aktualna, spójna wartość to +0,77; tekst pracy (5.15, tabela
   „Inne kryteria walidacyjne”) i raport 13.11 do poprawy.
+
+### 2026-12-31: korelacja rang walidacja–test dla CSRNet: skąd −0,82
+
+- −0,82 („7 wariantów”, `podsumowanie.md` sek. 5, raport ok. l. 1458, wpis 30.11) policzono 30.11 w notebooku 16 (komórka 4,
+  `show["MAE wal."].rank().corr(show.MAE.rank())`), zanim pobrano `eval_test` dla kary α = 1. Zestaw: crop_only (3 ziarna), cosine (1),
+  geom_scale (1), geom_scale + cosine 60 ep. (3), 120 ep. (3), kara α = 0,01 (1), α = 0,1 (1); średnie z dostępnych ziaren.
+  Na aktualnych predykcjach ten sam zestaw daje dokładnie −0,82, więc liczba nie była błędna, tylko policzona na niepełnym zestawie.
+  Pierwsza zacommitowana wersja notebooka 16 (2d98342) ma już α = 1 i wynik −0,69 (8 wariantów).
+- Aktualnie (średnie z ziaren): 8 wariantów −0,69 (spójne z tabelą „Inne kryteria walidacyjne”); 5 wariantów bez kary −0,80;
+  7 wariantów bez α = 1 −0,82. Samo ziarno 42: −0,55 / −0,80 / −0,64. Warianty thesis_aug, crop384, box_kernel nie mają oceny testowej.
+- Do poprawy w pracy (5.15, 6.4): „dla ośmiu wariantów CSRNet −0,69 (bez trzech wariantów z karą za liczbę: −0,80)”.
+  W `podsumowanie.md` (sek. 5 i A2) „−0,82 (7 wariantów)” oraz „przy 9 zamiast 7” są nieaktualne (powinno być 8 wariantów, −0,69).

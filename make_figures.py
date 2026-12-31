@@ -318,11 +318,12 @@ def fig_learning_curves(runs: list[dict], tag: str) -> None:
     """Strata treningowa i val MAE w funkcji epoki (dwa osobne wykresy, nie dwie osie y)."""
     fig, axes = plt.subplots(1, 2, figsize=(WIDTH, 2.4))
     for r, color in zip(runs, SERIES):
+        color = RUN_COLOR.get(r["name"].removeprefix("csrnet_"), color)
         h = r["history"]
-        axes[0].plot(h["epoch"], h["train_loss"], color=color, linewidth=1.5, label=r["name"])
+        axes[0].plot(h["epoch"], h["train_loss"], color=color, linewidth=1.5, label=run_disp(r["name"]))
         ev = h.dropna(subset=["val_mae"])
         best = ev.loc[ev["val_mae"].idxmin()]
-        label = f"{r['name']} (min. {pl(best['val_mae'], 2)}, epoka {int(best['epoch'])})"
+        label = f"{run_disp(r['name'])} (min. {pl(best['val_mae'], 2)}, epoka {int(best['epoch'])})"
         axes[1].plot(ev["epoch"], ev["val_mae"], "o-", color=color, linewidth=1.5, markersize=4, label=label)
         # najlepsza epoka (wybrany checkpoint) - pusty pierścień wokół punktu
         axes[1].plot(best["epoch"], best["val_mae"], "o", markersize=10, markerfacecolor="none",
